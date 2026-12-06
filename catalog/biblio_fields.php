@@ -103,6 +103,41 @@ echo "</select>\n";
       <?php printSelect("collectionCd","collection_dm",$postVars); ?>
     </td>
 	</tr>
+	<?php
+	require_once("../classes/BiblioGenreService.php");
+	$bibMgmtLoc = new Localize(OBIB_LOCALE, "bibliography_management");
+	$genreSvc = new BiblioGenreService();
+	if ($genreSvc->isSchemaReady()) {
+	    $selectedGenreIds = isset($postVars["genreIds"]) && is_array($postVars["genreIds"])
+	        ? array_map('intval', $postVars["genreIds"])
+	        : array();
+	    $selectableGenres = $genreSvc->listSelectableGenres($selectedGenreIds);
+	?>
+	<tr>
+		<td style="white-space: nowrap;" class="primary" valign="top">
+      <?php echo $bibMgmtLoc->getText("biblioFieldsGenres"); ?>:
+      <br><font class="small"><a href="../catalog/genre_list.php"><?php echo $bibMgmtLoc->getText("biblioFieldsManageGenres"); ?></a></font>
+    </td>
+		<td valign="top" class="primary">
+      <?php if (count($selectableGenres) == 0) { ?>
+        <font class="small"><?php echo $bibMgmtLoc->getText("biblioFieldsNoGenres"); ?></font>
+      <?php } else { ?>
+        <?php foreach ($selectableGenres as $gRow) {
+            $gId = (int) $gRow["genre_id"];
+            $isChecked = in_array($gId, $selectedGenreIds, true);
+        ?>
+          <label style="display:inline-block; margin-right:14px; margin-bottom:4px; font-weight:normal;">
+            <input type="checkbox" name="genreIds[]" value="<?php echo H($gId); ?>"<?php echo $isChecked ? " checked" : ""; ?>>
+            <?php echo H($gRow["name"]); ?>
+            <?php if ($gRow["active_flg"] !== "Y") { ?>
+              <font class="small">(<?php echo $bibMgmtLoc->getText("genreStatus_N"); ?>)</font>
+            <?php } ?>
+          </label>
+        <?php } ?>
+      <?php } ?>
+    </td>
+	</tr>
+	<?php } ?>
 	<tr>
 		<td style="white-space: nowrap;" class="primary" valign="top"><sup>*</sup> <?php echo $loc->getText("biblioFieldsCallNmbr"); ?>:
     </td>

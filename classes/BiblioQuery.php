@@ -7,6 +7,7 @@ require_once("../shared/global_constants.php");
 require_once("../classes/Query.php");
 require_once("../classes/Biblio.php");
 require_once("../classes/BiblioField.php");
+require_once("../classes/BiblioGenreRepository.php");
 require_once("../classes/Localize.php");
 
 /******************************************************************************
@@ -182,6 +183,8 @@ class BiblioQuery extends Query
             $bibFld->setFieldData($array["field_data"]);
             $bib->addBiblioField($index, $bibFld);
         }
+        $genreRepo = new BiblioGenreRepository();
+        $bib->setGenreIds($genreRepo->findGenreIdsByBibid($bibid), false);
         return $bib;
     }
 
@@ -294,6 +297,11 @@ class BiblioQuery extends Query
             return false;
         }
 
+        if ($biblio->isGenreIdsModified()) {
+            $genreRepo = new BiblioGenreRepository();
+            $genreRepo->syncBiblioGenres($bibid, $biblio->getGenreIds());
+        }
+
         return $bibid;
     }
 
@@ -345,6 +353,11 @@ class BiblioQuery extends Query
         // inserting (or updating) biblio_field rows from update Biblio object.
         if (!($this->_insertFields($biblioFlds, $biblio->getBibid()))) {
             return false;
+        }
+
+        if ($biblio->isGenreIdsModified()) {
+            $genreRepo = new BiblioGenreRepository();
+            $genreRepo->syncBiblioGenres($biblio->getBibid(), $biblio->getGenreIds());
         }
 
         return true;
@@ -413,6 +426,11 @@ class BiblioQuery extends Query
      */
     function delete($bibid)
     {
+        $genreRepo = new BiblioGenreRepository();
+        $genreRepo->deleteByBibid($bibid);
+        if (BiblioDb::tableExists('biblio_recommendation')) {
+            BiblioDb::execute("DELETE FROM biblio_recommendation WHERE bibid = ?", array((int) $bibid));
+        }
         $sql = $this->mkSQL("delete from biblio_field where bibid = %N ", $bibid);
         if (!$this->_query($sql, $this->_loc->getText("biblioQueryDeleteErr"))) {
             return false;

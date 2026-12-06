@@ -27,6 +27,8 @@ class Biblio {
   var $_callNmbr3 = "";
   var $_callNmbrError = "";
   var $_biblioFields = array();
+  var $_genreIds = array();
+  var $_genreIdsModified = false;
   var $_opacFlg = true;
   var $_loc;
 
@@ -95,6 +97,12 @@ class Biblio {
   function getBiblioFields() {
     return $this->_biblioFields;
   }
+  function getGenreIds() {
+    return $this->_genreIds;
+  }
+  function isGenreIdsModified() {
+    return $this->_genreIdsModified;
+  }
   function showInOpac() {
     return $this->_opacFlg;
   }
@@ -144,6 +152,21 @@ class Biblio {
       $this->_opacFlg = true;
     } else {
       $this->_opacFlg = false;
+    }
+  }
+  function setGenreIds($genreIds, $markModified = true) {
+    $clean = array();
+    if (is_array($genreIds)) {
+      foreach ($genreIds as $id) {
+        $intId = (int) $id;
+        if ($intId > 0) {
+          $clean[] = $intId;
+        }
+      }
+    }
+    $this->_genreIds = array_values(array_unique($clean));
+    if ($markModified) {
+      $this->_genreIdsModified = true;
     }
   }
   function addBiblioField($index, $value) {
