@@ -396,7 +396,7 @@ class MemberQuery extends Query
   }
   function getPwdForgottenCode($mbrid)
   {
-      $sql = $this->mkSQL("SELECT pwd_forgotten, pwd_forgotten_time FROM member WHERE mbrid = $mbrid");
+      $sql = $this->mkSQL("SELECT pwd_forgotten, pwd_forgotten_time FROM member WHERE mbrid = %N", $mbrid);
       $result = $this->exec($sql);
       if (!isset($result[0])) {
         return false;
