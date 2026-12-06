@@ -55,7 +55,7 @@ Tidak perlu langkah tambahan — skema tabel sudah disertakan di `install/0.8.1/
 | Dokumentasi & SQL | `docs/BIBLIOGRAPHY_DATA_CONTRACT.md` | Spesifikasi tabel `genre`, `biblio_genre`, `biblio_recommendation` |
 | SQL Fresh Install | `install/0.8.1/sql/genre.sql`, `biblio_genre.sql`, `biblio_recommendation.sql` | Skema tabel untuk installer bawaan |
 | SQL Migrasi & Seed | `install/bibliography_management/001_*.sql` s/d `003_*.sql` | Migrasi DB eksisting & sample data |
-| Infrastruktur & Keamanan | `classes/BiblioDb.php`, `classes/BiblioCsrf.php` | Helper query *prepared statements* (`mysqli`) & proteksi CSRF |
+| Infrastruktur & Keamanan | `classes/BiblioDb.php`, `classes/BiblioCsrf.php`, `shared/mgmt_ui.php` | Helper query *prepared statements* (`mysqli`), proteksi CSRF, & komponen UI seragam (AdminLTE status badges, filter bar, flash banner) lintas Admin & Bibliography Management |
 | Domain Genre | `classes/BiblioGenreRepository.php`, `classes/BiblioGenreService.php` | Data access, validasi, slugify, & sinkronisasi relasi genre |
 | Domain Rekomendasi | `classes/BiblioRecommendationRepository.php`, `classes/BiblioRecommendationService.php` | Data access & logika kurasi OPAC + rekomendasi berbasis genre |
 | UI Staf – Genre | `catalog/genre_list.php`, `genre_books.php`, `genre_new_form.php`, `genre_new.php`, `genre_edit_form.php`, `genre_edit.php`, `genre_del_confirm.php`, `genre_del.php` | Halaman manajemen genre di tab Cataloging |

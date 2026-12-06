@@ -12,6 +12,7 @@ $nav = "book_requests";
 require_once("../shared/logincheck.php");
 require_once("../classes/Localize.php");
 require_once("../classes/admin/BookRequestService.php");
+require_once("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, "admin_book_request");
 
 #****************************************************************************
@@ -46,29 +47,19 @@ require_once("../shared/header.php");
 ?>
 <h1><?php echo $loc->getText("bookRequestTitle"); ?></h1>
 
-<?php if ($flashMsg != "") { ?>
-  <p><font class="error"><?php echo H($flashMsg); ?></font></p>
-<?php } ?>
+<?php echo mgmtFlash($flashMsg); ?>
 
 <?php if ($loadError) { ?>
   <p><font class="error"><?php echo $loc->getText("bookRequestErrLoad"); ?></font></p>
 <?php } else { ?>
 
-<p>
-  <?php if ($statusFilter === null) { ?>
-    <b><?php echo $loc->getText("bookRequestFilterAll"); ?> (<?php echo H(array_sum($counts)); ?>)</b>
-  <?php } else { ?>
-    <a href="../admin/book_request_list.php"><?php echo $loc->getText("bookRequestFilterAll"); ?> (<?php echo H(array_sum($counts)); ?>)</a>
-  <?php } ?>
-  <?php foreach (BookRequestService::STATUSES as $status) { ?>
-    |
-    <?php if ($statusFilter === $status) { ?>
-      <b><?php echo $loc->getText("bookRequestStatus_" . $status); ?> (<?php echo H($counts[$status]); ?>)</b>
-    <?php } else { ?>
-      <a href="../admin/book_request_list.php?status=<?php echo HURL($status); ?>"><?php echo $loc->getText("bookRequestStatus_" . $status); ?> (<?php echo H($counts[$status]); ?>)</a>
-    <?php } ?>
-  <?php } ?>
-</p>
+<?php
+  $statusLabels = array();
+  foreach (BookRequestService::STATUSES as $status) {
+      $statusLabels[$status] = $loc->getText("bookRequestStatus_" . $status);
+  }
+  echo mgmtFilterBar("../admin/book_request_list.php", $loc->getText("bookRequestFilterAll"), $counts, $statusLabels, $statusFilter);
+?>
 
 <?php if (count($requests) == 0) { ?>
   <p><?php echo $loc->getText("bookRequestNone"); ?></p>
@@ -99,9 +90,10 @@ require_once("../shared/header.php");
         <font class="small">(<?php echo $loc->getText("bookRequestGuest"); ?>)</font>
       <?php } ?>
     </td>
-    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo $loc->getText("bookRequestStatus_" . $request["status"]); ?></td>
+    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo mgmtStatusBadge("book_request", $request["status"], $loc->getText("bookRequestStatus_" . $request["status"])); ?></td>
   </tr>
   <?php
+      $row_class = mgmtNextRowClass($row_class);
     }
   ?>
 </table>

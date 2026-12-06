@@ -42,6 +42,7 @@ require_once ("../functions/marcFuncs.php");
 require_once ("../classes/Localize.php");
 require_once ("../classes/BiblioGenreService.php");
 require_once ("../classes/BiblioRecommendationService.php");
+require_once ("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, "shared");
 $bmLoc = new Localize(OBIB_LOCALE, "bibliography_management");
 
@@ -161,7 +162,7 @@ if ($tab == "opac" && $bmOpacRec !== null) {
 <table class="primary" style="margin-bottom: 12px;">
 	<tr>
 		<th align="left">
-            <?php echo $bmLoc->getText("opacStaffPickBanner"); ?>: [<?php echo H($bmBadge); ?>]
+            <?php echo $bmLoc->getText("opacStaffPickBanner"); ?>: <?php echo mgmtBadge($bmBadge, "warning"); ?>
         </th>
 	</tr>
     <?php if (!empty($bmOpacRec["staff_note"])) { ?>
@@ -314,7 +315,7 @@ if (isset($biblioFlds["902a"])) {
 	</tr>
 </table>
 <br />
-<?
+<?php
 }
 
 # ****************************************************************************
@@ -498,7 +499,7 @@ if (! $copy = $copyQ->execSelect($bibid)) {
 				<b><?php echo H($rel["title"]); ?></b>
 			</a>
 			<?php if (!empty($rel["badge_label"])) { ?>
-				<font class="small">[<?php echo H($rel["badge_label"]); ?>]</font>
+				<?php echo mgmtBadge($rel["badge_label"], "warning"); ?>
 			<?php } ?>
 			<?php if (!empty($rel["author"])) { ?>
 				<br><font class="small"><?php echo H($rel["author"]); ?></font>

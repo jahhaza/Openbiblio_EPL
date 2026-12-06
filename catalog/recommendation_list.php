@@ -12,6 +12,7 @@ $nav = "recommendations";
 require_once("../shared/logincheck.php");
 require_once("../classes/Localize.php");
 require_once("../classes/BiblioRecommendationService.php");
+require_once("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, "bibliography_management");
 
 $service = new BiblioRecommendationService();
@@ -42,14 +43,9 @@ try {
 
 require_once("../shared/header.php");
 ?>
-<h1>
-  <img src="../images/catalog.png" border="0" width="30" height="30" align="top">
-  <?php echo $loc->getText("recTitle"); ?>
-</h1>
+<h1><?php echo $loc->getText("recTitle"); ?></h1>
 
-<?php if ($flashMsg != "") { ?>
-  <p><font class="error"><?php echo H($flashMsg); ?></font></p>
-<?php } ?>
+<?php echo mgmtFlash($flashMsg); ?>
 
 <?php if ($loadError) { ?>
   <p><font class="error"><?php echo $loc->getText("recErrLoad"); ?></font></p>
@@ -60,21 +56,13 @@ require_once("../shared/header.php");
   | <a href="../opac/recommendations.php"><?php echo $loc->getText("opacFeaturedViewAll"); ?></a>
 </p>
 
-<p>
-  <?php if ($statusFilter === null) { ?>
-    <b><?php echo $loc->getText("recFilterAll"); ?> (<?php echo H(array_sum($counts)); ?>)</b>
-  <?php } else { ?>
-    <a href="../catalog/recommendation_list.php"><?php echo $loc->getText("recFilterAll"); ?> (<?php echo H(array_sum($counts)); ?>)</a>
-  <?php } ?>
-  <?php foreach (BiblioRecommendationService::STATUSES as $st) { ?>
-    |
-    <?php if ($statusFilter === $st) { ?>
-      <b><?php echo $loc->getText("recStatus_" . $st); ?> (<?php echo H($counts[$st]); ?>)</b>
-    <?php } else { ?>
-      <a href="../catalog/recommendation_list.php?status=<?php echo HURL($st); ?>"><?php echo $loc->getText("recStatus_" . $st); ?> (<?php echo H($counts[$st]); ?>)</a>
-    <?php } ?>
-  <?php } ?>
-</p>
+<?php
+  $statusLabels = array();
+  foreach (BiblioRecommendationService::STATUSES as $st) {
+      $statusLabels[$st] = $loc->getText("recStatus_" . $st);
+  }
+  echo mgmtFilterBar("../catalog/recommendation_list.php", $loc->getText("recFilterAll"), $counts, $statusLabels, $statusFilter);
+?>
 
 <?php if (count($recommendations) == 0) { ?>
   <p><?php echo $loc->getText("recNone"); ?></p>
@@ -115,14 +103,14 @@ require_once("../shared/header.php");
         <br><font class="error"><?php echo $loc->getText("recHiddenInOpacWarn"); ?></font>
       <?php } ?>
     </td>
-    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo H($rec["badge_label"]); ?></td>
+    <td valign="top" class="<?php echo H($row_class); ?>"><?php if (!empty($rec["badge_label"])) { echo mgmtBadge($rec["badge_label"], "warning"); } ?></td>
     <td valign="top" class="<?php echo H($row_class); ?>"><?php echo nl2br(H($rec["staff_note"])); ?></td>
     <td valign="top" class="<?php echo H($row_class); ?>" style="white-space: nowrap;"><?php echo H($schedule); ?></td>
     <td valign="top" class="<?php echo H($row_class); ?>"><?php echo H($rec["sort_order"]); ?></td>
-    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo $loc->getText("recStatus_" . $rec["active_flg"]); ?></td>
+    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo mgmtStatusBadge("recommendation", $rec["active_flg"], $loc->getText("recStatus_" . $rec["active_flg"])); ?></td>
   </tr>
   <?php
-        $row_class = ($row_class == "primary") ? "alt1" : "primary";
+        $row_class = mgmtNextRowClass($row_class);
     }
   ?>
 </table>

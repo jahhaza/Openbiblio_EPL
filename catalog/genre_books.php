@@ -12,6 +12,7 @@ $nav = "genres";
 require_once("../shared/logincheck.php");
 require_once("../classes/Localize.php");
 require_once("../classes/BiblioGenreService.php");
+require_once("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, "bibliography_management");
 
 if (!isset($_GET["id"]) || !ctype_digit((string) $_GET["id"])) {
@@ -80,10 +81,10 @@ require_once("../shared/header.php");
     </td>
     <td valign="top" class="<?php echo H($row_class); ?>"><?php echo H($bib["author"]); ?></td>
     <td valign="top" class="<?php echo H($row_class); ?>"><?php echo H($callNo); ?></td>
-    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo H($bib["opac_flg"]); ?></td>
+    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo mgmtStatusBadge("flag", $bib["opac_flg"], $bib["opac_flg"]); ?></td>
   </tr>
   <?php
-        $row_class = ($row_class == "primary") ? "alt1" : "primary";
+        $row_class = mgmtNextRowClass($row_class);
     }
   ?>
 </table>

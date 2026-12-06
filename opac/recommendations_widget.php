@@ -8,6 +8,7 @@
 require_once("../classes/BiblioRecommendationService.php");
 require_once("../classes/BiblioGenreService.php");
 require_once("../classes/Localize.php");
+require_once("../shared/mgmt_ui.php");
 
 (function () {
     try {
@@ -41,7 +42,7 @@ require_once("../classes/Localize.php");
   ?>
   <tr>
     <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap; width: 140px;">
-      <b>[<?php echo H($badge); ?>]</b>
+      <?php echo mgmtBadge($badge, "warning"); ?>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top">
       <a href="../shared/biblio_view.php?bibid=<?php echo HURL($item["bibid"]); ?>&amp;tab=opac">

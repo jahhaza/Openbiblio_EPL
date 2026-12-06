@@ -13,6 +13,7 @@ require_once("../shared/logincheck.php");
 require_once("../classes/Localize.php");
 require_once("../classes/admin/BookRequestService.php");
 require_once("../classes/admin/Csrf.php");
+require_once("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, "admin_book_request");
 
 if (!isset($_GET["id"]) || !ctype_digit((string) $_GET["id"])) {
@@ -56,7 +57,10 @@ $staffNote = $previous !== null ? $previous["staff_note"] : $request["staff_note
 
 require_once("../shared/header.php");
 ?>
-<h1><?php echo $loc->getText("bookRequestEditTitle", array("id" => $requestId)); ?></h1>
+<h1>
+  <?php echo $loc->getText("bookRequestEditTitle", array("id" => $requestId)); ?>
+  <?php echo mgmtStatusBadge("book_request", $request["status"], $loc->getText("bookRequestStatus_" . $request["status"])); ?>
+</h1>
 
 <?php foreach ($errors as $errorKey) { ?>
   <p><font class="error"><?php echo $loc->getText($errorKey); ?></font></p>

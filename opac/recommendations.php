@@ -15,6 +15,7 @@ $helpPage = "opac";
 require_once("../classes/Localize.php");
 require_once("../classes/BiblioGenreService.php");
 require_once("../classes/BiblioRecommendationService.php");
+require_once("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, $tab);
 $bmLoc = new Localize(OBIB_LOCALE, "bibliography_management");
 
@@ -147,7 +148,7 @@ require_once("../shared/header_opac.php");
   ?>
   <tr>
     <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap;">
-      <b>[<?php echo H($badge); ?>]</b>
+      <?php echo mgmtBadge($badge, "warning"); ?>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top">
       <a href="../shared/biblio_view.php?bibid=<?php echo HURL($item["bibid"]); ?>&amp;tab=opac">
