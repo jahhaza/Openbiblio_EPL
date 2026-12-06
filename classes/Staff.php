@@ -501,22 +501,18 @@ class Staff
     * @access public
     ****************************************************************************
     */
-    function random_string() 
+    /****************************************************************************
+     * @deprecated gunakan PwdResetToken::generate()
+     ****************************************************************************
+     */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // SEBELUM : isi fungsi ini (membuat kode acak) disalin di Staff & Member.
+    // SESUDAH : hanya meneruskan ke PwdResetToken::generate(). Fungsi lama
+    //           dipertahankan supaya kode lain yang memanggilnya tetap jalan.
+    function random_string()
     {
-      if(function_exists('random_bytes')) {
-         $bytes = random_bytes(16);
-         $str = bin2hex($bytes); 
-      } else if(function_exists('openssl_random_pseudo_bytes')) {
-         $bytes = openssl_random_pseudo_bytes(16);
-         $str = bin2hex($bytes); 
-      } else if(function_exists('mcrypt_create_iv')) {
-         $bytes = mcrypt_create_iv(16, MCRYPT_DEV_URANDOM);
-         $str = bin2hex($bytes); 
-      } else {
-         //Bitte euer_geheim_string durch einen zufälligen String mit >12 Zeichen austauschen
-         $str = md5(uniqid(OBIB_PWD_FORGOTTEN_KEY, true));
-      } 
-      return $str;
+        require_once("../classes/PwdResetToken.php");
+        return PwdResetToken::generate();
     }
     
    /****************************************************************************
@@ -526,22 +522,14 @@ class Staff
     * @access public
     *****************************************************************************
     */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // SEBELUM : link reset dirangkai manual di sini.
+    // SESUDAH : dibuat oleh komponen bersama (lihat PwdResetWorkflow).
     function createURLPwdCode($staff, $passwordCode) {
-        if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == TRUE) {
-            $httpS = 'https://';
-        } else {
-            $httpS = 'http://';;
-        }
-        $url_passwordcode = $httpS . $_SERVER['HTTP_HOST'];
-        if ($staff->getTypeOfPwdCreation() == TRUE) {
-            $url_passwordcode .= str_replace('/admin/staff_new.php','',$_SERVER['PHP_SELF']);
-        } else {
-            $url_passwordcode .= str_replace('/admin/staff_pwd_forget.php','',$_SERVER['PHP_SELF']);
-        }
-        $url_passwordcode .= "/admin/staff_pwd_newset_form.php?username=" . $staff->getUsername() . "&code=". $passwordCode;
-        
-        return $url_passwordcode;
-  }
+        require_once("../classes/PwdResetWorkflow.php");
+        $currentScript = ($staff->getTypeOfPwdCreation() == TRUE) ? '/admin/staff_new.php' : '/admin/staff_pwd_forget.php';
+        return PwdResetWorkflow::forStaff()->buildResetUrl($staff, $passwordCode, $currentScript);
+    }
     
 }
 

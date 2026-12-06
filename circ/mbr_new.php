@@ -124,20 +124,23 @@ $mbrQ->close();
 #**************************************************************************
 if($mbr->getTypeOfPwdCreation() == 1 && (!$mbr->getMbrid() == NULL)) {
     #********************************************************************************
-    #* Creation of the password code, encryption and entry in the DB in table member
+    #* Membuat kode sandi, mengenkripsinya (hash), lalu menyimpannya ke tabel member
     #******************************************************************************** 
-    $passwordCode = $mbr->random_string();
-    $mbr->setPwdForgotten(hash('sha256', $passwordCode));
-    $success = $mbrQ->setPwdForgottenCode($mbr);
-    if ($success == NULL) {
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // SEBELUM : random_string() + hash('sha256') + simpan ke DB + rangkai link
+    //           ditulis manual di file ini.
+    // SESUDAH : issueToken() dan buildResetUrl() dari workflow bersama.
+    require_once("../classes/PwdResetWorkflow.php");
+    $workflow = PwdResetWorkflow::forMember();
+    $passwordCode = $workflow->issueToken($mbr);
+    if ($passwordCode === false) {
         $error = $loc->getText('errNoPwdForgottenCode');
     }
-    $mbrQ->close();
     
     #************************************************************************
-    #* Creation of the URL for resetting the password
+    #* Membuat link (URL) untuk reset sandi
     #************************************************************************        
-    $url_passwordcode = $mbr->createURLPwdCode($mbr, $passwordCode);
+    $url_passwordcode = $workflow->buildResetUrl($mbr, $passwordCode, '/circ/mbr_new.php');
     
     #********************************************************************************
     #* Reference to the required message (DB --> mail_messages --> mail_message_type)

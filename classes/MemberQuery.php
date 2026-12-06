@@ -394,14 +394,35 @@ class MemberQuery extends Query
                             , $mbr->getMbrid());
         return $this->_query($sql, "Error set Password-Forgotten-Code by member.");;
   }
+  // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+  // SEBELUM : "WHERE mbrid = $mbrid" -> SQL INJECTION (isi ?mbrid= di link
+  //           bisa menyisipkan perintah SQL).
+  // SESUDAH : parameter %N (hanya menerima angka) -> aman.
   function getPwdForgottenCode($mbrid)
   {
-      $sql = $this->mkSQL("SELECT pwd_forgotten, pwd_forgotten_time FROM member WHERE mbrid = $mbrid");
+      $sql = $this->mkSQL("SELECT pwd_forgotten, pwd_forgotten_time FROM member WHERE mbrid = %N", $mbrid);
       $result = $this->exec($sql);
       if (!isset($result[0])) {
         return false;
       }
       return $result[0];
+  }
+
+  /****************************************************************************
+   * Menghapus kode lupa sandi (setelah dipakai) agar tidak bisa dipakai lagi.
+   * @param Member $mbr anggota dengan mbrid
+   * @return boolean false jika terjadi error
+   * @access public
+   ****************************************************************************
+   */
+  // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+  // BARU (INOVASI): hapus kode reset setelah dipakai -> kode sekali pakai.
+  // SEBELUM : kode tetap tersimpan, link yang sama bisa dipakai berulang.
+  function clearPwdForgottenCode($mbr)
+  {
+      $sql = $this->mkSQL("UPDATE member SET pwd_forgotten = NULL, pwd_forgotten_time = NULL "
+                        . " WHERE mbrid = %N ", $mbr->getMbrid());
+      return $this->_query($sql, "Error clearing Password-Forgotten-Code by member.");
   }
 }
 

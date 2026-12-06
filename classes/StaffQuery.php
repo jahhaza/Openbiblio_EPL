@@ -31,34 +31,62 @@ class StaffQuery extends Query {
     return $this->_query($sql, "Error accessing staff member information.");
   }
   /****************************************************************************
-   * Executes a query to verify a signon username and password
-   * @param string $username username of staff member to select
-   * @param string $pwd password of staff member to select
-   * @return boolean returns false, if error occurs
+   * Mencari data staf untuk login.
+   * @param string $username username staf yang dicari
+   * @return Staff|false data staf, atau false jika tidak ada / error
    * @access public
    ****************************************************************************
    */
-  function verifySignonMd5($username, $pwd) {
-    $sql = $this->mkSQL("select * from staff "
-                        . "where username = lower(%Q) "
-                        . " and pwd = md5(lower(%Q)) ",
-                        $username, $pwd);
-    return $this->_query($sql, "Error verifying username and password.");
-  }
-  
-  /****************************************************************************
-   * Executes a query to verify a signon username
-   * Password was deleted because cannot be verified with password_hash
-   * @param string $username username of staff member to select
-   * @return boolean returns false, if error occurs
-   * @access public
-   ****************************************************************************
-   */
-  function verifySignonPwdHash($username) {
+  // [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+  // SEBELUM : verifySignonMd5() + verifySignonPwdHash() = 2 query per login.
+  // SESUDAH : 1 query, langsung mengembalikan objek Staff (atau false).
+  function getByUsername($username) {
     $sql = $this->mkSQL("select * from staff "
                         . "where username = lower(%Q) ",
                         $username);
-    return $this->_query($sql, "Error verifying username.");
+    if (!$this->_query($sql, "Error verifying username.")) {
+      return false;
+    }
+    return $this->fetchStaff();
+  }
+
+  /****************************************************************************
+   * Mengecek sandi login terhadap sandi staf yang tersimpan.
+   * Mendukung hash password_hash() dan hash lama md5(lower(pwd)); hash lama
+   * otomatis diubah ke password_hash() saat login berhasil.
+   * @param Staff $staff data staf hasil getByUsername()
+   * @param string $pwd sandi yang diketik pengguna
+   * @return boolean true jika sandi benar
+   * @access public
+   ****************************************************************************
+   */
+  // [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+  // SEBELUM : sandi md5 dibandingkan di SQL; hash lama tidak pernah
+  //           diperbarui.
+  // SESUDAH : 1) sandi md5 lama dicek dengan hash_equals (aman dari
+  //              serangan waktu), lalu otomatis diubah ke password_hash;
+  //           2) sandi modern dicek dengan password_verify;
+  //           3) hash usang otomatis di-rehash.
+  function verifyPassword($staff, $pwd) {
+    $stored = (string)$staff->getPwd();
+    if ($stored === '') {
+      return false;
+    }
+    if (strlen($stored) == 32 && ctype_xdigit($stored)) {
+      // Sandi md5 lama - tetap diperlukan selama masih ada sandi md5 di database
+      $lower = function_exists('mb_strtolower') ? mb_strtolower($pwd, 'UTF-8') : strtolower($pwd);
+      if (!hash_equals(strtolower($stored), md5($lower))) {
+        return false;
+      }
+      return (bool)$this->Change_Md5_Pwd($staff, $pwd);
+    }
+    if (!password_verify($pwd, $stored)) {
+      return false;
+    }
+    if (password_needs_rehash($stored, PASSWORD_DEFAULT)) {
+      $this->Change_Md5_Pwd($staff, $pwd);
+    }
+    return true;
   }
 
   /****************************************************************************
@@ -351,7 +379,29 @@ class StaffQuery extends Query {
       }
       return $result[0];
   }
-  
+
+  /****************************************************************************
+   * Menghapus kode lupa sandi (setelah dipakai) agar tidak bisa dipakai lagi.
+   * @param Staff $staff staf dengan userid atau username
+   * @return boolean false jika terjadi error
+   * @access public
+   ****************************************************************************
+   */
+  // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+  // BARU (INOVASI): hapus kode reset setelah dipakai -> kode sekali pakai.
+  // SEBELUM : kode tetap tersimpan, link yang sama bisa dipakai berulang.
+  function clearPwdForgottenCode($staff)
+  {
+      if ($staff->getUserid() != NULL) {
+          $sql = $this->mkSQL("UPDATE staff SET pwd_forgotten = NULL, pwd_forgotten_time = NULL "
+                            . " WHERE userid = %N ", $staff->getUserid());
+      } else {
+          $sql = $this->mkSQL("UPDATE staff SET pwd_forgotten = NULL, pwd_forgotten_time = NULL "
+                            . " WHERE username = %Q ", $staff->getUsername());
+      }
+      return $this->_query($sql, "Error clearing Password-Forgotten-Code by staff member.");
+  }
+
 }
 
 ?>
