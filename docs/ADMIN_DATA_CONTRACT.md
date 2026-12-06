@@ -73,7 +73,3 @@ No member or staff IDs are stored.
 logSearch(string $searchText, string $searchType, string $source, int $resultCount): void
 ```
 Called once per search, after results are counted. Must never break the search if logging fails.
-
-## Open questions for the team
-- Feedback: one table (above) or three separate tables?
-- Can guests submit reviews and requests, or members only?
