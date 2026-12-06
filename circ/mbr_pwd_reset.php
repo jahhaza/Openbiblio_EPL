@@ -24,7 +24,7 @@
   }
 
   #****************************************************************************
-  #*  Validate data and reset password (shared password reset workflow)
+  #*  Validasi lalu simpan sandi baru anggota (workflow reset sandi bersama)
   #****************************************************************************
   $mbrid = $_POST["mbrid"];
 

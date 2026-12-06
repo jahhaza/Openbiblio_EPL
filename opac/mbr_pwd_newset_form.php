@@ -13,7 +13,7 @@ $helpPage = "opac";
 require_once("../classes/PwdResetWorkflow.php");
 
 #**************************************************************************
-#*  Member sets a new password with the code from the e-mail link.
+#*  Anggota membuat sandi baru dengan kode dari link e-mail.
 #*  Link: mbr_pwd_newset_form.php?mbrid=...&code=...
 #**************************************************************************
 // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]

@@ -146,7 +146,7 @@ if($staff === false) {
     $mailMessageType = 'password_forgotten_message';
 
     #********************************************************************************
-    #* Creation of the password code, encryption and entry in the DB in table staff
+    #* Membuat kode sandi, mengenkripsinya (hash), lalu menyimpannya ke tabel staff
     #******************************************************************************** 
     $staffQ->close();
     // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
@@ -157,7 +157,7 @@ if($staff === false) {
     $passwordCode = $workflow->issueToken($staff);
 
     #************************************************************************
-    #* Creation of the URL for resetting the password
+    #* Membuat link (URL) untuk reset sandi
     #************************************************************************ 
     $url_passwordcode = $workflow->buildResetUrl($staff, $passwordCode, '/admin/staff_pwd_forget.php');
 

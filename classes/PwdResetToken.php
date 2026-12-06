@@ -4,11 +4,12 @@
  */
 
 /******************************************************************************
- * PwdResetToken - shared helper for "password forgotten" / "create password"
- * tokens used by both staff (admin/staff_pwd_*) and members (opac/mbr_pwd_*).
+ * PwdResetToken - helper bersama untuk kode/token "lupa sandi" dan
+ * "buat sandi", dipakai oleh staf (admin/staff_pwd_*) dan anggota
+ * (opac/mbr_pwd_*).
  *
- * The plain code is only ever sent to the user by e-mail. The database only
- * stores its SHA-256 hash (columns pwd_forgotten / pwd_forgotten_time).
+ * Kode asli HANYA dikirim ke pengguna lewat e-mail. Database hanya
+ * menyimpan hash SHA-256-nya (kolom pwd_forgotten / pwd_forgotten_time).
  *
  * @access public
  ******************************************************************************
@@ -28,13 +29,13 @@ class PwdResetToken
 {
     const HASH_ALGO = 'sha256';
 
-    /* Error keys (locale "shared") returned by check() */
+    /* Kunci pesan error (locale "shared") yang dikembalikan oleh check() */
     const ERR_INVALID = 'errInvalidPwdForgottenURL';
     const ERR_EXPIRED = 'errExpiredPwdForgottenCode';
 
     /****************************************************************************
-     * Creates a new random plain-text code (32 hex characters).
-     * @return string
+     * Membuat kode acak baru (32 karakter heksadesimal).
+     * @return string kode asli
      * @access public
      ****************************************************************************
      */
@@ -48,13 +49,13 @@ class PwdResetToken
         if (function_exists('openssl_random_pseudo_bytes')) {
             return bin2hex(openssl_random_pseudo_bytes(16));
         }
-        // Last resort only - replace OBIB_PWD_FORGOTTEN_KEY with a secret > 12 chars.
+        // Cadangan terakhir saja - ganti OBIB_PWD_FORGOTTEN_KEY dengan rahasia > 12 karakter.
         return md5(uniqid(OBIB_PWD_FORGOTTEN_KEY, true));
     }
 
     /****************************************************************************
-     * @param string $code plain code
-     * @return string hash which is stored in the database
+     * @param string $code kode asli
+     * @return string hash yang disimpan di database
      * @access public
      ****************************************************************************
      */
@@ -66,8 +67,9 @@ class PwdResetToken
     }
 
     /****************************************************************************
-     * Timing-safe comparison of a plain code with the stored hash.
-     * @return boolean
+     * Membandingkan kode asli dengan hash di database secara aman
+     * (timing-safe).
+     * @return boolean true jika cocok
      * @access public
      ****************************************************************************
      */
@@ -83,9 +85,9 @@ class PwdResetToken
     }
 
     /****************************************************************************
-     * @param string $issuedAt datetime the code was created (pwd_forgotten_time)
-     * @param integer $durationHours validity of the code in hours
-     * @return boolean true if the code is no longer valid
+     * @param string $issuedAt waktu kode dibuat (pwd_forgotten_time)
+     * @param integer $durationHours masa berlaku kode dalam jam
+     * @return boolean true jika kode sudah tidak berlaku
      * @access public
      ****************************************************************************
      */
@@ -109,11 +111,11 @@ class PwdResetToken
     }
 
     /****************************************************************************
-     * Checks a code against a row (pwd_forgotten, pwd_forgotten_time).
-     * @param array|false $row result of StaffQuery/MemberQuery::getPwdForgottenCode
-     * @param string $code plain code from the URL
-     * @param integer $durationHours validity of the code in hours
-     * @return string|null locale key of the error, or null if the code is valid
+     * Mengecek kode terhadap data di database (pwd_forgotten, pwd_forgotten_time).
+     * @param array|false $row hasil StaffQuery/MemberQuery::getPwdForgottenCode
+     * @param string $code kode asli dari link
+     * @param integer $durationHours masa berlaku kode dalam jam
+     * @return string|null kunci pesan error, atau null jika kode valid
      * @access public
      ****************************************************************************
      */
@@ -131,8 +133,8 @@ class PwdResetToken
     }
 
     /****************************************************************************
-     * Reads the validity of a code (hours) from the table mail_settings.
-     * @return integer
+     * Membaca masa berlaku kode (jam) dari tabel mail_settings.
+     * @return integer jumlah jam
      * @access public
      ****************************************************************************
      */
@@ -165,12 +167,12 @@ class PwdResetToken
     }
 
     /****************************************************************************
-     * Builds an absolute URL to a page of this installation.
-     * @param string $currentScript path of the running script relative to the
-     *                              installation root, e.g. '/admin/staff_new.php'
-     * @param string $targetPath    target relative to the root, e.g. '/opac/x.php'
-     * @param array  $params        query parameters
-     * @return string
+     * Membuat URL lengkap ke halaman di instalasi ini.
+     * @param string $currentScript path script yang sedang berjalan, relatif
+     *                              ke root, contoh '/admin/staff_new.php'
+     * @param string $targetPath    halaman tujuan relatif ke root, contoh '/opac/x.php'
+     * @param array  $params        parameter URL
+     * @return string URL lengkap
      * @access public
      ****************************************************************************
      */

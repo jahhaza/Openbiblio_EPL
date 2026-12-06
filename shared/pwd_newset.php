@@ -4,15 +4,16 @@
  */
 
 /******************************************************************************
- * Shared "set a new password with an e-mail code" page for staff and members.
+ * Halaman bersama "buat sandi baru dengan kode dari e-mail" untuk staf
+ * dan anggota.
  *
- * Included by admin/staff_pwd_newset_form.php and opac/mbr_pwd_newset_form.php
- * which must set before:
- *   $pwdResetWorkflow  PwdResetWorkflow
- *   $pwdNewsetSelf     URL of the including page, e.g. '../admin/staff_pwd_newset_form.php'
- *   $pwdNewsetHeader   header file, e.g. '../shared/header.php'
- *   $pwdNewsetTitleKey locale key ("shared") of the form title
- *   $tab, $nav         as usual for the header
+ * Di-include oleh admin/staff_pwd_newset_form.php dan
+ * opac/mbr_pwd_newset_form.php, yang harus mengisi dulu:
+ *   $pwdResetWorkflow  objek PwdResetWorkflow
+ *   $pwdNewsetSelf     URL halaman pemanggil, contoh '../admin/staff_pwd_newset_form.php'
+ *   $pwdNewsetHeader   file header, contoh '../shared/header.php'
+ *   $pwdNewsetTitleKey kunci locale ("shared") untuk judul form
+ *   $tab, $nav         seperti biasa untuk header
  ******************************************************************************
  */
 
@@ -38,7 +39,7 @@ $code = isset($_GET['code']) ? (string)$_GET['code'] : '';
 $formUrl = $pwdNewsetSelf . '?' . http_build_query(array($idParam => $identifier, 'code' => $code));
 
 #**************************************************************************
-#*  Check the code from the link (exists, matches, not expired)
+#*  Cek kode dari link (ada, cocok, belum kedaluwarsa)
 #**************************************************************************
 // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
 // Langkah 1: cek kode dari link. Kalau tidak valid -> tampilkan error,
@@ -47,7 +48,7 @@ $errorKey = $pwdResetWorkflow->checkToken($identifier, $code);
 $success = false;
 
 #**************************************************************************
-#*  The code is correct, so the user may set a new password.
+#*  Kode benar, pengguna boleh membuat sandi baru.
 #**************************************************************************
 // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
 // Langkah 2: sandi hanya diproses jika kode VALID (perbaikan celah lama).
@@ -67,7 +68,7 @@ require_once($pwdNewsetHeader);
 
 if ($errorKey !== null) {
     #**************************************************************************
-    #*  Show Error page - invalid Code or expired code
+    #*  Tampilkan error - kode salah atau sudah kedaluwarsa
     #**************************************************************************
     echo $loc->getText($errorKey);
 } else if ($success) {

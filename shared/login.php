@@ -22,7 +22,7 @@ require_once("../classes/Localize.php");
 $loc = new Localize(OBIB_LOCALE, "shared");
 
 #****************************************************************************
-#*  Checking for post vars.  Go back to form if none found.
+#*  Cek data POST. Kalau kosong, kembali ke form login.
 #****************************************************************************
 if (count($_POST) == 0) {
     header("Location: ../shared/loginform.php");
@@ -30,7 +30,7 @@ if (count($_POST) == 0) {
 }
 
 #****************************************************************************
-#*  Helpers
+#*  Fungsi bantu
 #****************************************************************************
 // [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
 // SEBELUM : kode "kembali ke form" ditulis berulang dan ikut menyimpan
@@ -53,7 +53,7 @@ function loginRegisterFailedAttempt($staffQ, $username, $tab)
 {
     $attempts = empty($_SESSION["loginAttempts"]) ? 1 : intval($_SESSION["loginAttempts"]) + 1;
     $_SESSION["loginAttempts"] = $attempts;
-    # Suspend userid for OBIB_PWD_TIMEOUT minutes if there are too many login attempts
+    # Kunci akun selama OBIB_PWD_TIMEOUT menit jika terlalu banyak salah login
     if ($attempts >= OBIB_LOGIN_ATTEMPTS) {
         $staffQ->LoginTimeoutStaff($username);
         $staffQ->close();
@@ -76,7 +76,7 @@ function loginIsTimedOut($staff)
 }
 
 #****************************************************************************
-#*  Required fields
+#*  Field wajib
 #****************************************************************************
 // [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
 // SEBELUM : BUG - $error_found di-reset ke false SETELAH username dicek,
@@ -98,7 +98,7 @@ if (count($pageErrors) > 0) {
 }
 
 #****************************************************************************
-#*  Look up staff member and verify password
+#*  Cari data staf lalu cek sandinya
 #****************************************************************************
 $staffQ = new StaffQuery();
 $staffQ->connect_e();
@@ -118,7 +118,7 @@ if ($staff == false) {
 }
 
 #****************************************************************************
-#*  Redirect to a message if timeout due to too frequent incorrect login
+#*  Akun sedang dikunci karena terlalu sering salah login -> tampilkan pesan
 #****************************************************************************
 if (loginIsTimedOut($staff)) {
     $staffQ->close();
@@ -131,7 +131,7 @@ if (loginIsTimedOut($staff)) {
 // SEBELUM : password_verify + upgrade md5 tersebar di login.php.
 // SESUDAH : semua aturan cek sandi ada di StaffQuery::verifyPassword().
 if (!$staffQ->verifyPassword($staff, $pwd)) {
-    # invalid password.  Add one to login attempts.
+    # Sandi salah. Tambah 1 hitungan percobaan login.
     loginRegisterFailedAttempt($staffQ, $username, $tab);
     $staffQ->close();
     loginBackToForm(array("pwd" => $loc->getText("loginPwdInvErr")));
@@ -139,7 +139,7 @@ if (!$staffQ->verifyPassword($staff, $pwd)) {
 $staffQ->close();
 
 #****************************************************************************
-#*  Redirect to suspended message if suspended
+#*  Akun dinonaktifkan -> tampilkan pesan
 #****************************************************************************
 if ($staff->isSuspended()) {
     header("Location: ../shared/suspended.php");
@@ -147,7 +147,7 @@ if ($staff->isSuspended()) {
 }
 
 #**************************************************************************
-#*  Prevent session fixation: new session id after successful signon
+#*  Cegah session fixation: ID session baru setelah login berhasil
 #**************************************************************************
 // [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
 // BARU    : ganti ID session setelah login berhasil.
@@ -156,7 +156,7 @@ if ($staff->isSuspended()) {
 session_regenerate_id(true);
 
 #**************************************************************************
-#*  Insert new session row with random token
+#*  Simpan baris session baru dengan token acak
 #**************************************************************************
 $sessionQ = new SessionQuery();
 $sessionQ->connect_e();
@@ -172,7 +172,7 @@ if ($token == false) {
 $sessionQ->close();
 
 #**************************************************************************
-#*  Destroy form values and errors and reset signon variables
+#*  Hapus isian form & error, lalu isi data login ke session
 #**************************************************************************
 unset($_SESSION["postVars"]);
 unset($_SESSION["pageErrors"]);
@@ -194,7 +194,7 @@ if (!isset($_SESSION["returnPage"]) || ($_SESSION["returnPage"] == "")) {
 }
 
 #**************************************************************************
-#*  Redirect to return page
+#*  Arahkan ke halaman tujuan
 #**************************************************************************
 header("Location: " . $_SESSION["returnPage"]);
 exit();

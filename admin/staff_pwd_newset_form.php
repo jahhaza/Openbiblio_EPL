@@ -12,7 +12,7 @@ $nav = "pwdforget";
 require_once("../classes/PwdResetWorkflow.php");
 
 #**************************************************************************
-#*  Staff member sets a new password with the code from the e-mail link.
+#*  Staf membuat sandi baru dengan kode dari link e-mail.
 #*  Link: staff_pwd_newset_form.php?username=...&code=...
 #**************************************************************************
 // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]

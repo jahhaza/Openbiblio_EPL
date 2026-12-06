@@ -6,16 +6,16 @@
 require_once("../classes/PwdResetToken.php");
 
 /******************************************************************************
- * PwdResetWorkflow - one password reset workflow for staff and members.
+ * PwdResetWorkflow - satu alur reset sandi untuk staf dan anggota.
  *
- * Used by
- *   - admin/staff_pwd_reset.php, circ/mbr_pwd_reset.php   (reset by an admin)
- *   - admin/staff_pwd_forget.php, opac/mbr_pwd_forget.php (request a code)
- *   - admin/staff_new.php, circ/mbr_new.php               (welcome code)
- *   - shared/pwd_newset.php                               (set pwd with code)
+ * Dipakai oleh
+ *   - admin/staff_pwd_reset.php, circ/mbr_pwd_reset.php   (reset oleh admin)
+ *   - admin/staff_pwd_forget.php, opac/mbr_pwd_forget.php (minta kode)
+ *   - admin/staff_new.php, circ/mbr_new.php               (kode akun baru)
+ *   - shared/pwd_newset.php                               (sandi baru via kode)
  *
- * Differences between staff and members (classes, setter names, identifier
- * used in the e-mail link, target page) are encapsulated here.
+ * Perbedaan staf dan anggota (class, nama setter, parameter di link
+ * e-mail, halaman tujuan) cukup diatur di dalam class ini.
  *
  * @access public
  ******************************************************************************
@@ -44,7 +44,7 @@ class PwdResetWorkflow
     function __construct($type)
     {
         if ($type != self::STAFF && $type != self::MEMBER) {
-            trigger_error('Unknown password reset type: ' . $type, E_USER_ERROR);
+            trigger_error('Jenis reset sandi tidak dikenal: ' . $type, E_USER_ERROR);
         }
         $this->_type = $type;
         if ($type == self::STAFF) {
@@ -74,8 +74,8 @@ class PwdResetWorkflow
     }
 
     /****************************************************************************
-     * @param Localize $loc localizer of the section "shared"
-     * @return string last error message, localized
+     * @param Localize $loc penerjemah bagian "shared"
+     * @return string pesan error terakhir (sudah diterjemahkan)
      * @access public
      ****************************************************************************
      */
@@ -94,7 +94,7 @@ class PwdResetWorkflow
     }
 
     /****************************************************************************
-     * Name of the GET parameter which identifies the account in the e-mail link.
+     * Nama parameter GET penanda akun di link e-mail.
      * @return string
      * @access public
      ****************************************************************************
@@ -108,7 +108,7 @@ class PwdResetWorkflow
     }
 
     /****************************************************************************
-     * @return string path (relative to the root) of the "set new password" page
+     * @return string path (relatif ke root) halaman "buat sandi baru"
      * @access public
      ****************************************************************************
      */
@@ -125,8 +125,8 @@ class PwdResetWorkflow
     }
 
     /****************************************************************************
-     * Creates an (empty) account object identified the same way as in the link.
-     * @param string $identifier username (staff) or mbrid (member)
+     * Membuat objek akun (kosong) dengan penanda yang sama seperti di link.
+     * @param string $identifier username (staf) atau mbrid (anggota)
      * @return Staff|Member
      * @access public
      ****************************************************************************
@@ -149,12 +149,12 @@ class PwdResetWorkflow
     }
 
     /****************************************************************************
-     * Validates and stores a new password. A pending "password forgotten" code
-     * is invalidated afterwards, so it cannot be used a second time.
-     * @param Staff|Member $account account with userid/username or mbrid set
-     * @param string $pwd
-     * @param string $pwdRepeat
-     * @return boolean false on error, see getErrorText()
+     * Memvalidasi lalu menyimpan sandi baru. Kode "lupa sandi" yang masih
+     * ada dihapus setelahnya, sehingga tidak bisa dipakai lagi.
+     * @param Staff|Member $account akun dengan userid/username atau mbrid
+     * @param string $pwd sandi baru
+     * @param string $pwdRepeat ulangi sandi baru
+     * @return boolean false jika gagal, lihat getErrorText()
      * @access public
      ****************************************************************************
      */
@@ -189,9 +189,9 @@ class PwdResetWorkflow
     }
 
     /****************************************************************************
-     * Creates a new code, stores its hash and returns the plain code.
-     * @param Staff|Member $account account with userid or mbrid set
-     * @return string|false plain code (only to be sent by e-mail) or false
+     * Membuat kode baru, menyimpan hash-nya, lalu mengembalikan kode asli.
+     * @param Staff|Member $account akun dengan userid atau mbrid
+     * @return string|false kode asli (hanya untuk dikirim via e-mail) atau false
      * @access public
      ****************************************************************************
      */
@@ -214,11 +214,11 @@ class PwdResetWorkflow
     }
 
     /****************************************************************************
-     * @param Staff|Member $account
-     * @param string $code plain code from issueToken()
-     * @param string $currentScript running script relative to the root,
-     *                              e.g. '/admin/staff_pwd_forget.php'
-     * @return string absolute URL of the "set new password" page
+     * @param Staff|Member $account akun tujuan
+     * @param string $code kode asli dari issueToken()
+     * @param string $currentScript script yang sedang berjalan, relatif ke
+     *                              root, contoh '/admin/staff_pwd_forget.php'
+     * @return string URL lengkap halaman "buat sandi baru"
      * @access public
      ****************************************************************************
      */
@@ -230,9 +230,9 @@ class PwdResetWorkflow
     }
 
     /****************************************************************************
-     * @param string $identifier username (staff) or mbrid (member) from the link
-     * @param string $code plain code from the link
-     * @return string|null locale key ("shared") of the error, null if valid
+     * @param string $identifier username (staf) atau mbrid (anggota) dari link
+     * @param string $code kode asli dari link
+     * @return string|null kunci pesan error ("shared"), null jika valid
      * @access public
      ****************************************************************************
      */
@@ -254,9 +254,9 @@ class PwdResetWorkflow
     }
 
     /****************************************************************************
-     * Sets a new password with a code from an e-mail link. The code is checked
-     * again here, a password is never changed without a valid code.
-     * @return boolean false on error, see getErrorText()
+     * Mengganti sandi memakai kode dari link e-mail. Kode dicek ULANG di
+     * sini, sandi tidak pernah diganti tanpa kode yang valid.
+     * @return boolean false jika gagal, lihat getErrorText()
      * @access public
      ****************************************************************************
      */

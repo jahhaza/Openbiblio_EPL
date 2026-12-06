@@ -409,9 +409,9 @@ class MemberQuery extends Query
   }
 
   /****************************************************************************
-   * Invalidates a pending password-forgotten code (after it has been used).
-   * @param Member $mbr member with mbrid set
-   * @return boolean returns false, if error occurs
+   * Menghapus kode lupa sandi (setelah dipakai) agar tidak bisa dipakai lagi.
+   * @param Member $mbr anggota dengan mbrid
+   * @return boolean false jika terjadi error
    * @access public
    ****************************************************************************
    */

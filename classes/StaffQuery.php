@@ -31,9 +31,9 @@ class StaffQuery extends Query {
     return $this->_query($sql, "Error accessing staff member information.");
   }
   /****************************************************************************
-   * Looks up a staff member for signon.
-   * @param string $username username of staff member to select
-   * @return Staff|false staff member, or false if not found / error
+   * Mencari data staf untuk login.
+   * @param string $username username staf yang dicari
+   * @return Staff|false data staf, atau false jika tidak ada / error
    * @access public
    ****************************************************************************
    */
@@ -51,12 +51,12 @@ class StaffQuery extends Query {
   }
 
   /****************************************************************************
-   * Verifies a signon password against the stored password of a staff member.
-   * Supports password_hash() hashes and legacy md5(lower(pwd)) hashes, which
-   * are upgraded to password_hash() on successful signon.
-   * @param Staff $staff staff member as returned by getByUsername()
-   * @param string $pwd password entered by the user
-   * @return boolean true if the password is correct
+   * Mengecek sandi login terhadap sandi staf yang tersimpan.
+   * Mendukung hash password_hash() dan hash lama md5(lower(pwd)); hash lama
+   * otomatis diubah ke password_hash() saat login berhasil.
+   * @param Staff $staff data staf hasil getByUsername()
+   * @param string $pwd sandi yang diketik pengguna
+   * @return boolean true jika sandi benar
    * @access public
    ****************************************************************************
    */
@@ -73,7 +73,7 @@ class StaffQuery extends Query {
       return false;
     }
     if (strlen($stored) == 32 && ctype_xdigit($stored)) {
-      // Legacy md5 password - necessary as long as md5 passwords are still available
+      // Sandi md5 lama - tetap diperlukan selama masih ada sandi md5 di database
       $lower = function_exists('mb_strtolower') ? mb_strtolower($pwd, 'UTF-8') : strtolower($pwd);
       if (!hash_equals(strtolower($stored), md5($lower))) {
         return false;
@@ -381,9 +381,9 @@ class StaffQuery extends Query {
   }
 
   /****************************************************************************
-   * Invalidates a pending password-forgotten code (after it has been used).
-   * @param Staff $staff staff member with userid or username set
-   * @return boolean returns false, if error occurs
+   * Menghapus kode lupa sandi (setelah dipakai) agar tidak bisa dipakai lagi.
+   * @param Staff $staff staf dengan userid atau username
+   * @return boolean false jika terjadi error
    * @access public
    ****************************************************************************
    */

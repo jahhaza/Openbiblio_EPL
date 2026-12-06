@@ -89,7 +89,7 @@
 #**************************************************************************
 if($staff->getTypeOfPwdCreation() == 1 && (!$staff->getUserid() == NULL)) {
     #********************************************************************************
-    #* Creation of the password code, encryption and entry in the DB in table member
+    #* Membuat kode sandi, mengenkripsinya (hash), lalu menyimpannya ke tabel member
     #******************************************************************************** 
     $staffQ->close();
     // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
@@ -104,7 +104,7 @@ if($staff->getTypeOfPwdCreation() == 1 && (!$staff->getUserid() == NULL)) {
     }
     
     #************************************************************************
-    #* Creation of the URL for resetting the password
+    #* Membuat link (URL) untuk reset sandi
     #************************************************************************        
     $url_passwordcode = $workflow->buildResetUrl($staff, $passwordCode, '/admin/staff_new.php');
     

@@ -24,7 +24,7 @@ if (count($_POST) == 0) {
 }
 
 #****************************************************************************
-#*  Validate data and update staff member (shared password reset workflow)
+#*  Validasi lalu simpan sandi baru staf (workflow reset sandi bersama)
 #****************************************************************************
 // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
 // SEBELUM : validasi sandi + query reset ditulis sendiri di file ini.

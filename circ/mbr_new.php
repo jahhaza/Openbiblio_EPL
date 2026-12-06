@@ -124,7 +124,7 @@ $mbrQ->close();
 #**************************************************************************
 if($mbr->getTypeOfPwdCreation() == 1 && (!$mbr->getMbrid() == NULL)) {
     #********************************************************************************
-    #* Creation of the password code, encryption and entry in the DB in table member
+    #* Membuat kode sandi, mengenkripsinya (hash), lalu menyimpannya ke tabel member
     #******************************************************************************** 
     // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
     // SEBELUM : random_string() + hash('sha256') + simpan ke DB + rangkai link
@@ -138,7 +138,7 @@ if($mbr->getTypeOfPwdCreation() == 1 && (!$mbr->getMbrid() == NULL)) {
     }
     
     #************************************************************************
-    #* Creation of the URL for resetting the password
+    #* Membuat link (URL) untuk reset sandi
     #************************************************************************        
     $url_passwordcode = $workflow->buildResetUrl($mbr, $passwordCode, '/circ/mbr_new.php');
     

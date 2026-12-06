@@ -158,7 +158,7 @@ if($mbr === false) {
     $mailMessageType = 'password_forgotten_message';
 
     #********************************************************************************
-    #* Creation of the password code, encryption and entry in the DB in table member
+    #* Membuat kode sandi, mengenkripsinya (hash), lalu menyimpannya ke tabel member
     #******************************************************************************** 
     $mbrQ->close();
     // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
@@ -172,7 +172,7 @@ if($mbr === false) {
     }
 
     #************************************************************************
-    #* Creation of the URL for resetting the password
+    #* Membuat link (URL) untuk reset sandi
     #************************************************************************        
     $url_passwordcode = $workflow->buildResetUrl($mbr, $passwordCode, '/opac/mbr_pwd_forget.php');
 
