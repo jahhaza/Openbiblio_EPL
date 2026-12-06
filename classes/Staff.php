@@ -519,11 +519,9 @@ class Staff
     *****************************************************************************
     */
     function createURLPwdCode($staff, $passwordCode) {
-        require_once("../classes/PwdResetToken.php");
+        require_once("../classes/PwdResetWorkflow.php");
         $currentScript = ($staff->getTypeOfPwdCreation() == TRUE) ? '/admin/staff_new.php' : '/admin/staff_pwd_forget.php';
-        return PwdResetToken::buildUrl($currentScript, '/admin/staff_pwd_newset_form.php', array(
-            'username' => $staff->getUsername(),
-            'code' => $passwordCode));
+        return PwdResetWorkflow::forStaff()->buildResetUrl($staff, $passwordCode, $currentScript);
     }
     
 }

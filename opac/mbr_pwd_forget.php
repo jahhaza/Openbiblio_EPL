@@ -25,6 +25,7 @@ $helpPage = "opac";
 
 require_once("../classes/Member.php");
 require_once("../classes/MemberQuery.php");
+require_once("../classes/PwdResetWorkflow.php");
 require_once("../classes/email/EmailSettings.php");
 require_once("../classes/email/EmailSettingsQuery.php");
 require_once("../classes/Localize.php");
@@ -159,18 +160,17 @@ if($mbr === false) {
     #********************************************************************************
     #* Creation of the password code, encryption and entry in the DB in table member
     #******************************************************************************** 
-    $passwordCode = $mbr->random_string();
-    $mbr->setPwdForgotten(hash('sha256', $passwordCode));
-    $success = $mbrQ->setPwdForgottenCode($mbr);
-    if ($success == NULL) {
-        $error = $loc->getText('errNoPwdForgottenCode');
-    }
     $mbrQ->close();
+    $workflow = PwdResetWorkflow::forMember();
+    $passwordCode = $workflow->issueToken($mbr);
+    if ($passwordCode === false) {
+        $error = $workflow->getErrorText($loc);
+    }
 
     #************************************************************************
     #* Creation of the URL for resetting the password
     #************************************************************************        
-    $url_passwordcode = $mbr->createURLPwdCode($mbr, $passwordCode);
+    $url_passwordcode = $workflow->buildResetUrl($mbr, $passwordCode, '/opac/mbr_pwd_forget.php');
 
     #*************************************************************************
     #* Preparation of the text variables which will be included in the message

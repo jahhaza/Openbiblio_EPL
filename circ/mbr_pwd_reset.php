@@ -10,9 +10,7 @@
   $restrictInDemo = true;
   require_once("../shared/logincheck.php");
 
-  require_once("../classes/Member.php");
-  require_once("../classes/MemberQuery.php");
-  require_once("../classes/DmQuery.php");
+  require_once("../classes/PwdResetWorkflow.php");
   require_once("../functions/errorFuncs.php");
   require_once("../classes/Localize.php"); 
   $loc = new Localize(OBIB_LOCALE, 'shared');
@@ -26,38 +24,20 @@
   }
 
   #****************************************************************************
-  #*  Validate data
+  #*  Validate data and reset password (shared password reset workflow)
   #****************************************************************************
   $mbrid = $_POST["mbrid"];
 
+  $workflow = PwdResetWorkflow::forMember();
   $mbr = new Member();
-  $mbr->setMbrid($_POST["mbrid"]);
-  $mbr->setPwd($_POST["pwd"]);
-  $_POST["pwd"] = $mbr->getPwd();
-  $mbr->setPwdRepeat($_POST["pwdRepeat"]);
-  $_POST["pwdRepeat"] = $mbr->getPwdRepeat();
-
-  $dmQ = new DmQuery();
-  $dmQ->connect_e();
-  $customFields = $dmQ->getAssoc('member_fields_dm');
-  $dmQ->close();
-  
-  $validData = $mbr->validatePwd();
-  if (!$validData) {
-    $pageErrors["pwdError"] = $mbr->getPwdError();
+  $mbr->setMbrid($mbrid);
+  if (!$workflow->changePassword($mbr, $_POST["pwd"], $_POST["pwdRepeat"])) {
+    $pageErrors["pwdError"] = $workflow->getErrorText($loc);
     $_SESSION["pageErrors"] = $pageErrors;
-    $_SESSION["postVars"] = $_POST;
-    header("Location: ../circ/mbr_pwd_reset_form.php?mbrid=$mbrid");
+    $_SESSION["postVars"] = array("mbrid" => $mbrid);
+    header("Location: ../circ/mbr_pwd_reset_form.php?mbrid=" . U($mbrid));
     exit();
   }
-
-  #**************************************************************************
-  #*  Reset password in member (fields)
-  #**************************************************************************
-  $mbrQ = new MemberQuery();
-  $mbrQ->connect_e();
-  $mbrQ->resetPwd($mbr);
-  $mbrQ->close();
  
   #**************************************************************************
   #*  Destroy form values and errors

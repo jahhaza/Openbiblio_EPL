@@ -91,18 +91,18 @@ if($staff->getTypeOfPwdCreation() == 1 && (!$staff->getUserid() == NULL)) {
     #********************************************************************************
     #* Creation of the password code, encryption and entry in the DB in table member
     #******************************************************************************** 
-    $passwordCode = $staff->random_string();
-    $staff->setPwdForgotten(hash('sha256', $passwordCode));
-    $success = $staffQ->setPwdForgottenCode($staff);
-    if ($success == NULL) {
+    $staffQ->close();
+    require_once("../classes/PwdResetWorkflow.php");
+    $workflow = PwdResetWorkflow::forStaff();
+    $passwordCode = $workflow->issueToken($staff);
+    if ($passwordCode === false) {
         $error = $loc->getText('errNoPwdForgottenCode');
     }
-    $staffQ->close();
     
     #************************************************************************
     #* Creation of the URL for resetting the password
     #************************************************************************        
-    $url_passwordcode = $staff->createURLPwdCode($staff, $passwordCode);
+    $url_passwordcode = $workflow->buildResetUrl($staff, $passwordCode, '/admin/staff_new.php');
     
     #********************************************************************************
     #* Reference to the required message (DB --> mail_messages --> mail_message_type)

@@ -12,6 +12,7 @@ $helpPage = "opac";
 
 require_once("../classes/Staff.php");
 require_once("../classes/StaffQuery.php");
+require_once("../classes/PwdResetWorkflow.php");
 require_once("../classes/email/EmailSettings.php");
 require_once("../classes/email/EmailSettingsQuery.php");
 require_once("../classes/Localize.php");
@@ -147,15 +148,14 @@ if($staff === false) {
     #********************************************************************************
     #* Creation of the password code, encryption and entry in the DB in table staff
     #******************************************************************************** 
-    $passwordCode = $staff->random_string();
-    $staff->setPwdForgotten(hash('sha256', $passwordCode));
-    $success = $staffQ->setPwdForgottenCode($staff);
     $staffQ->close();
+    $workflow = PwdResetWorkflow::forStaff();
+    $passwordCode = $workflow->issueToken($staff);
 
     #************************************************************************
     #* Creation of the URL for resetting the password
     #************************************************************************ 
-    $url_passwordcode = $staff->createURLPwdCode($staff, $passwordCode);
+    $url_passwordcode = $workflow->buildResetUrl($staff, $passwordCode, '/admin/staff_pwd_forget.php');
 
     #*************************************************************************
     #* Preparation of the text variables which will be included in the message

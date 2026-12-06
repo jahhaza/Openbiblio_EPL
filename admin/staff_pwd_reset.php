@@ -9,11 +9,11 @@ $nav = "staff";
 $restrictInDemo = true;
 require_once("../shared/logincheck.php");
 
-require_once("../classes/Staff.php");
-require_once("../classes/StaffQuery.php");
+require_once("../classes/PwdResetWorkflow.php");
 require_once("../functions/errorFuncs.php");
 require_once("../classes/Localize.php");
 $loc = new Localize(OBIB_LOCALE, $tab);
+$sharedLoc = new Localize(OBIB_LOCALE, 'shared');
 
 #****************************************************************************
 #*  Checking for post vars.  Go back to form if none found.
@@ -24,36 +24,18 @@ if (count($_POST) == 0) {
 }
 
 #****************************************************************************
-#*  Validate data
+#*  Validate data and update staff member (shared password reset workflow)
 #****************************************************************************
+$workflow = PwdResetWorkflow::forStaff();
 $staff = new Staff();
 $staff->setUserid($_POST["userid"]);
-$staff->setPwd($_POST["pwd"]);
-$_POST["pwd"] = $staff->getPwd();
-$staff->setPwd2($_POST["pwd2"]);
-$_POST["pwd2"] = $staff->getPwd2();
-if (!$staff->validatePwd()) {
-    $pageErrors["pwd"] = $staff->getPwdError();
-    $_SESSION["postVars"] = $_POST;
+if (!$workflow->changePassword($staff, $_POST["pwd"], $_POST["pwd2"])) {
+    $pageErrors["pwd"] = $workflow->getErrorText($sharedLoc);
+    $_SESSION["postVars"] = array("userid" => $_POST["userid"]);
     $_SESSION["pageErrors"] = $pageErrors;
     header("Location: ../admin/staff_pwd_reset_form.php");
     exit();
 }
-
-#**************************************************************************
-#*  Update staff member
-#**************************************************************************
-$staffQ = new StaffQuery();
-$staffQ->connect_e();
-if ($staffQ->errorOccurred()) {
-    $staffQ->close();
-    displayErrorPage($staffQ);
-}
-if (!$staffQ->resetPwd($staff)) {
-    $staffQ->close();
-    displayErrorPage($staffQ);
-}
-$staffQ->close();
 
 #**************************************************************************
 #*  Destroy form values and errors

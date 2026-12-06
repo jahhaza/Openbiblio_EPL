@@ -403,6 +403,20 @@ class MemberQuery extends Query
       }
       return $result[0];
   }
+
+  /****************************************************************************
+   * Invalidates a pending password-forgotten code (after it has been used).
+   * @param Member $mbr member with mbrid set
+   * @return boolean returns false, if error occurs
+   * @access public
+   ****************************************************************************
+   */
+  function clearPwdForgottenCode($mbr)
+  {
+      $sql = $this->mkSQL("UPDATE member SET pwd_forgotten = NULL, pwd_forgotten_time = NULL "
+                        . " WHERE mbrid = %N ", $mbr->getMbrid());
+      return $this->_query($sql, "Error clearing Password-Forgotten-Code by member.");
+  }
 }
 
 ?>

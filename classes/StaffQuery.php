@@ -369,7 +369,26 @@ class StaffQuery extends Query {
       }
       return $result[0];
   }
-  
+
+  /****************************************************************************
+   * Invalidates a pending password-forgotten code (after it has been used).
+   * @param Staff $staff staff member with userid or username set
+   * @return boolean returns false, if error occurs
+   * @access public
+   ****************************************************************************
+   */
+  function clearPwdForgottenCode($staff)
+  {
+      if ($staff->getUserid() != NULL) {
+          $sql = $this->mkSQL("UPDATE staff SET pwd_forgotten = NULL, pwd_forgotten_time = NULL "
+                            . " WHERE userid = %N ", $staff->getUserid());
+      } else {
+          $sql = $this->mkSQL("UPDATE staff SET pwd_forgotten = NULL, pwd_forgotten_time = NULL "
+                            . " WHERE username = %Q ", $staff->getUsername());
+      }
+      return $this->_query($sql, "Error clearing Password-Forgotten-Code by staff member.");
+  }
+
 }
 
 ?>
