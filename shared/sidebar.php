@@ -509,6 +509,19 @@ $menu_items = [
                 'url' => '../admin/review_list.php',
                 'icon' => 'fas fa-circle',
             ],
+            // Admin Management - Admin Feedback Dashboard
+            [
+                'title' => (new Localize(OBIB_LOCALE, "admin_feedback"))->getText("feedbackNav"),
+                'url' => '../admin/feedback_list.php',
+                'icon' => 'fas fa-circle',
+                'children' => [
+                    $tab == 'admin' && $nav == 'feedback' && !empty($_GET['id']) ? [
+                        'title' => (new Localize(OBIB_LOCALE, "admin_feedback"))->getText("feedbackView"),
+                        'url' => '../admin/feedback_edit_form.php?id='.HURL($_GET['id']),
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                ]
+            ],
         ]
     ],
     [
