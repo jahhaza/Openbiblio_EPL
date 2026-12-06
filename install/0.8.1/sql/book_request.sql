@@ -1,0 +1,20 @@
+drop table if exists %prfx%book_request;
+create table %prfx%book_request (
+  request_id integer auto_increment primary key
+  ,mbrid integer null
+  ,requester_name varchar(100) not null
+  ,requester_email varchar(128) null
+  ,title varchar(255) not null
+  ,author varchar(255) null
+  ,isbn varchar(20) null
+  ,note text null
+  ,status varchar(10) not null default 'new'
+  ,staff_note text null
+  ,create_dt datetime not null
+  ,last_change_dt datetime not null
+  ,last_change_userid integer null
+  ,index status_index (status)
+  ,index mbr_index (mbrid)
+  )
+  ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+;
