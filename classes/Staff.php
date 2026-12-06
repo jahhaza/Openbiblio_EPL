@@ -505,6 +505,10 @@ class Staff
      * @deprecated use PwdResetToken::generate()
      ****************************************************************************
      */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // SEBELUM : isi fungsi ini (membuat kode acak) disalin di Staff & Member.
+    // SESUDAH : hanya meneruskan ke PwdResetToken::generate(). Fungsi lama
+    //           dipertahankan supaya kode lain yang memanggilnya tetap jalan.
     function random_string()
     {
         require_once("../classes/PwdResetToken.php");
@@ -518,6 +522,9 @@ class Staff
     * @access public
     *****************************************************************************
     */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // SEBELUM : link reset dirangkai manual di sini.
+    // SESUDAH : dibuat oleh komponen bersama (lihat PwdResetWorkflow).
     function createURLPwdCode($staff, $passwordCode) {
         require_once("../classes/PwdResetWorkflow.php");
         $currentScript = ($staff->getTypeOfPwdCreation() == TRUE) ? '/admin/staff_new.php' : '/admin/staff_pwd_forget.php';

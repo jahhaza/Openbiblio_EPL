@@ -341,6 +341,10 @@ class Member {
    * @deprecated use PwdResetToken::generate()
    ****************************************************************************
    */
+  // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+  // SEBELUM : isi fungsi ini (membuat kode acak) disalin di Staff & Member.
+  // SESUDAH : hanya meneruskan ke PwdResetToken::generate(). Fungsi lama
+  //           dipertahankan supaya kode lain yang memanggilnya tetap jalan.
   function random_string() {
     require_once("../classes/PwdResetToken.php");
     return PwdResetToken::generate();
@@ -353,6 +357,9 @@ class Member {
   * @access public
   *****************************************************************************
   */
+  // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+  // SEBELUM : link reset dirangkai manual di sini.
+  // SESUDAH : dibuat oleh komponen bersama (lihat PwdResetWorkflow).
   function createURLPwdCode($mbr, $passwordCode) {
         require_once("../classes/PwdResetWorkflow.php");
         $currentScript = ($mbr->getFileSource() == 'mbr_new_form') ? '/circ/mbr_new.php' : '/opac/mbr_pwd_forget.php';

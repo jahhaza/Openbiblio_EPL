@@ -394,6 +394,10 @@ class MemberQuery extends Query
                             , $mbr->getMbrid());
         return $this->_query($sql, "Error set Password-Forgotten-Code by member.");;
   }
+  // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+  // SEBELUM : "WHERE mbrid = $mbrid" -> SQL INJECTION (isi ?mbrid= di link
+  //           bisa menyisipkan perintah SQL).
+  // SESUDAH : parameter %N (hanya menerima angka) -> aman.
   function getPwdForgottenCode($mbrid)
   {
       $sql = $this->mkSQL("SELECT pwd_forgotten, pwd_forgotten_time FROM member WHERE mbrid = %N", $mbrid);

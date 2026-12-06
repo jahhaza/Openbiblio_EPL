@@ -13,6 +13,17 @@
  * @access public
  ******************************************************************************
  */
+// [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+// =====================================================================
+// Komponen BARU: semua urusan kode reset sandi dikumpulkan di sini.
+// SEBELUM : membuat kode, hash, cek kedaluwarsa, dan membuat link
+//           di-copy-paste di 8 file (Staff, Member, *_pwd_forget,
+//           *_new, *_pwd_newset_form). Ubah 1 aturan = ubah 8 tempat.
+// SESUDAH : 1 file = 1 sumber kebenaran.
+// ALASAN TIPE IMPROVEMENT: mekanisme token TETAP sama (kode acak via
+//           e-mail, DB menyimpan hash SHA-256); yang dibuang adalah
+//           pemborosan berupa duplikasi kode.
+// =====================================================================
 class PwdResetToken
 {
     const HASH_ALGO = 'sha256';
@@ -27,6 +38,8 @@ class PwdResetToken
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // Membuat kode acak 32 karakter (dulu: random_string() di Staff & Member).
     static function generate()
     {
         if (function_exists('random_bytes')) {
@@ -45,6 +58,8 @@ class PwdResetToken
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // Kode asli hanya dikirim via e-mail; yang disimpan di DB hanya hash-nya.
     static function hash($code)
     {
         return hash(self::HASH_ALGO, (string)$code);
@@ -56,6 +71,9 @@ class PwdResetToken
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // SEBELUM : dibandingkan dengan != (bisa ditebak dari lama waktu respon).
+    // SESUDAH : hash_equals() = perbandingan yang aman (timing-safe).
     static function matches($code, $storedHash)
     {
         if ($code === null || $code === '' || $storedHash === null || $storedHash === '') {
@@ -71,6 +89,8 @@ class PwdResetToken
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // Cek apakah kode sudah lewat masa berlaku (jam, dari pengaturan e-mail).
     static function isExpired($issuedAt, $durationHours, $now = null)
     {
         if ($issuedAt === null || $issuedAt === '') {
@@ -97,6 +117,8 @@ class PwdResetToken
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // Gabungan: kode cocok? belum kedaluwarsa? -> null berarti VALID.
     static function check($row, $code, $durationHours)
     {
         if (!is_array($row) || !self::matches($code, $row['pwd_forgotten'])) {
@@ -114,6 +136,9 @@ class PwdResetToken
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // SEBELUM : query mail_settings ditulis ulang di tiap halaman newset.
+    // SESUDAH : cukup panggil fungsi ini.
     static function getDurationHours()
     {
         require_once("../classes/email/EmailSettings.php");
@@ -149,6 +174,9 @@ class PwdResetToken
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+    // SEBELUM : link dirangkai manual, parameter tidak di-encode.
+    // SESUDAH : http_build_query() -> username dengan karakter khusus aman.
     static function buildUrl($currentScript, $targetPath, $params)
     {
         $https = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] != '' && strtolower($_SERVER['HTTPS']) != 'off';
