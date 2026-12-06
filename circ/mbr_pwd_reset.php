@@ -28,6 +28,9 @@
   #****************************************************************************
   $mbrid = $_POST["mbrid"];
 
+  // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+  // SEBELUM : validasi sandi + query reset ditulis sendiri di file ini.
+  // SESUDAH : memakai workflow bersama -> aturan sama untuk staf & anggota.
   $workflow = PwdResetWorkflow::forMember();
   $mbr = new Member();
   $mbr->setMbrid($mbrid);

@@ -126,6 +126,10 @@ if($mbr->getTypeOfPwdCreation() == 1 && (!$mbr->getMbrid() == NULL)) {
     #********************************************************************************
     #* Creation of the password code, encryption and entry in the DB in table member
     #******************************************************************************** 
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // SEBELUM : random_string() + hash('sha256') + simpan ke DB + rangkai link
+    //           ditulis manual di file ini.
+    // SESUDAH : issueToken() dan buildResetUrl() dari workflow bersama.
     require_once("../classes/PwdResetWorkflow.php");
     $workflow = PwdResetWorkflow::forMember();
     $passwordCode = $workflow->issueToken($mbr);

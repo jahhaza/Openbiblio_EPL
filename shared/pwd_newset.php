@@ -16,6 +16,13 @@
  ******************************************************************************
  */
 
+// [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+// =====================================================================
+// Halaman BERSAMA "buat sandi baru dari link e-mail".
+// SEBELUM : admin/staff_pwd_newset_form.php dan opac/mbr_pwd_newset_form
+//           .php masing-masing ~170 baris dan hampir identik.
+// SESUDAH : logika ada di sini, kedua file itu tinggal pengaturan saja.
+// =====================================================================
 require_once("../classes/Localize.php");
 require_once("../classes/PwdResetWorkflow.php");
 $loc = new Localize(OBIB_LOCALE, 'shared');
@@ -33,12 +40,17 @@ $formUrl = $pwdNewsetSelf . '?' . http_build_query(array($idParam => $identifier
 #**************************************************************************
 #*  Check the code from the link (exists, matches, not expired)
 #**************************************************************************
+// [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+// Langkah 1: cek kode dari link. Kalau tidak valid -> tampilkan error,
+//            form TIDAK ditampilkan dan sandi TIDAK bisa diganti.
 $errorKey = $pwdResetWorkflow->checkToken($identifier, $code);
 $success = false;
 
 #**************************************************************************
 #*  The code is correct, so the user may set a new password.
 #**************************************************************************
+// [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+// Langkah 2: sandi hanya diproses jika kode VALID (perbaikan celah lama).
 if ($errorKey === null && $_SERVER['REQUEST_METHOD'] == 'POST') {
     $pwd = isset($_POST['pwd']) ? $_POST['pwd'] : '';
     $pwdRepeat = isset($_POST['pwdRepeat']) ? $_POST['pwdRepeat'] : '';

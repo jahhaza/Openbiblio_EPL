@@ -161,6 +161,10 @@ if($mbr === false) {
     #* Creation of the password code, encryption and entry in the DB in table member
     #******************************************************************************** 
     $mbrQ->close();
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // SEBELUM : random_string() + hash('sha256') + simpan ke DB + rangkai link
+    //           ditulis manual di file ini.
+    // SESUDAH : issueToken() dan buildResetUrl() dari workflow bersama.
     $workflow = PwdResetWorkflow::forMember();
     $passwordCode = $workflow->issueToken($mbr);
     if ($passwordCode === false) {

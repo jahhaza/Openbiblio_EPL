@@ -387,6 +387,9 @@ class StaffQuery extends Query {
    * @access public
    ****************************************************************************
    */
+  // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+  // BARU (INOVASI): hapus kode reset setelah dipakai -> kode sekali pakai.
+  // SEBELUM : kode tetap tersimpan, link yang sama bisa dipakai berulang.
   function clearPwdForgottenCode($staff)
   {
       if ($staff->getUserid() != NULL) {

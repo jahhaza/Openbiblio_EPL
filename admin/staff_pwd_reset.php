@@ -26,6 +26,9 @@ if (count($_POST) == 0) {
 #****************************************************************************
 #*  Validate data and update staff member (shared password reset workflow)
 #****************************************************************************
+// [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+// SEBELUM : validasi sandi + query reset ditulis sendiri di file ini.
+// SESUDAH : memakai workflow bersama -> aturan sama untuk staf & anggota.
 $workflow = PwdResetWorkflow::forStaff();
 $staff = new Staff();
 $staff->setUserid($_POST["userid"]);

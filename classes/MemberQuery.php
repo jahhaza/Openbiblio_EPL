@@ -415,6 +415,9 @@ class MemberQuery extends Query
    * @access public
    ****************************************************************************
    */
+  // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+  // BARU (INOVASI): hapus kode reset setelah dipakai -> kode sekali pakai.
+  // SEBELUM : kode tetap tersimpan, link yang sama bisa dipakai berulang.
   function clearPwdForgottenCode($mbr)
   {
       $sql = $this->mkSQL("UPDATE member SET pwd_forgotten = NULL, pwd_forgotten_time = NULL "

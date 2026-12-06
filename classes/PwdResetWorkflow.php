@@ -20,6 +20,18 @@ require_once("../classes/PwdResetToken.php");
  * @access public
  ******************************************************************************
  */
+// [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+// =====================================================================
+// Workflow BARU: SATU alur reset sandi untuk STAF dan ANGGOTA.
+// SEBELUM : staf (admin/staff_pwd_*) dan anggota (circ/mbr_pwd_reset*,
+//           opac/mbr_pwd_*) punya kode sendiri yang hampir kembar.
+// SESUDAH : cukup PwdResetWorkflow::forStaff() / ::forMember().
+// ALASAN TIPE IDEA FUSION:
+//   - IMPROVEMENT : dua alur kembar dihapus (buang pemborosan).
+//   - INOVASI     : proses reset didefinisikan ulang dengan aturan baru:
+//                   kode WAJIB dicek ulang sebelum sandi diganti, kode
+//                   hanya bisa dipakai SEKALI, satu alur untuk 2 jenis user.
+// =====================================================================
 class PwdResetWorkflow
 {
     const STAFF = 'staff';
@@ -44,6 +56,8 @@ class PwdResetWorkflow
         }
     }
 
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // Pintu masuk workflow: pilih jenis pengguna, sisanya sama.
     static function forStaff()
     {
         return new PwdResetWorkflow(self::STAFF);
@@ -85,6 +99,9 @@ class PwdResetWorkflow
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // Perbedaan staf vs anggota cukup diatur di sini:
+    // staf memakai ?username=..., anggota memakai ?mbrid=...
     function getLinkIdParam()
     {
         return $this->isStaff() ? 'username' : 'mbrid';
@@ -141,6 +158,11 @@ class PwdResetWorkflow
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // SEBELUM : validasi + simpan sandi ditulis terpisah di staff_pwd_reset,
+    //           mbr_pwd_reset, dan kedua halaman newset.
+    // SESUDAH : satu fungsi untuk semuanya.
+    // INOVASI : setelah sandi diganti, kode reset DIHAPUS (sekali pakai).
     function changePassword($account, $pwd, $pwdRepeat)
     {
         $this->_resetError();
@@ -173,6 +195,9 @@ class PwdResetWorkflow
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // Buat kode -> simpan hash ke DB -> kembalikan kode asli untuk e-mail.
+    // Dipakai oleh: lupa sandi (staf & anggota) dan akun baru (staf & anggota).
     function issueToken($account)
     {
         $this->_resetError();
@@ -211,6 +236,9 @@ class PwdResetWorkflow
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // Cek kode dari link e-mail: ada? cocok? belum kedaluwarsa?
+    // mbrid anggota wajib angka (lapisan keamanan tambahan).
     function checkToken($identifier, $code)
     {
         if ($identifier === null || $identifier === '' || $code === null || $code === '') {
@@ -232,6 +260,12 @@ class PwdResetWorkflow
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // SEBELUM : CELAH SERIUS - di *_pwd_newset_form.php, kalau kode SALAH
+    //           hanya $error yang diisi, tapi resetPwd() TETAP dijalankan.
+    //           Contoh: ?send=1&username=admin&code=asal -> sandi admin diganti.
+    // SESUDAH : kode SELALU dicek ulang di sini; sandi tidak mungkin diganti
+    //           tanpa kode yang valid.
     function resetWithToken($identifier, $code, $pwd, $pwdRepeat)
     {
         $this->_resetError();
