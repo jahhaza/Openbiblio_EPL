@@ -522,6 +522,12 @@ $menu_items = [
                     ] : null,
                 ]
             ],
+            // Admin Management - Search Analytics Dashboard
+            [
+                'title' => (new Localize(OBIB_LOCALE, "admin_search_analytics"))->getText("searchAnalyticsNav"),
+                'url' => '../admin/search_analytics.php',
+                'icon' => 'fas fa-circle',
+            ],
         ]
     ],
     [
