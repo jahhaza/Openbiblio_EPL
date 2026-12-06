@@ -503,6 +503,12 @@ $menu_items = [
                     ] : null,
                 ]
             ],
+            // Admin Management - Review Moderation
+            [
+                'title' => (new Localize(OBIB_LOCALE, "admin_review"))->getText("reviewNav"),
+                'url' => '../admin/review_list.php',
+                'icon' => 'fas fa-circle',
+            ],
         ]
     ],
     [
