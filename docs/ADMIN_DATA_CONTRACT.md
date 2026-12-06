@@ -68,7 +68,7 @@ No member or staff IDs are stored.
 
 ## Interface for the search owner
 ```php
-// file: provided by Admin Management
+// file: functions/searchLogFuncs.php
 logSearch(string $searchText, string $searchType, string $source, int $resultCount): void
 ```
 Called once per search, after results are counted. Must never break the search if logging fails.
