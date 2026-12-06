@@ -3,6 +3,15 @@
  * See the file COPYRIGHT.html for more details.
  */
 
+// [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+// =====================================================================
+// File ini adalah modul login staf yang direkayasa ulang (Clean Up).
+// SEBELUM : 2 query untuk 1 login, if/else berlapis, bug $error_found,
+//           session id tidak diganti, sandi disimpan ke session.
+// SESUDAH : alur lurus atas-ke-bawah + fungsi kecil yang jelas namanya.
+// ALASAN TIPE IMPROVEMENT: proses login TETAP sama (username + sandi),
+//           yang dibuang hanya pemborosan dan cacat di dalamnya.
+// =====================================================================
 $tab = "home";
 require_once("../shared/common.php");
 require_once("../classes/Staff.php");
@@ -23,6 +32,10 @@ if (count($_POST) == 0) {
 #****************************************************************************
 #*  Helpers
 #****************************************************************************
+// [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+// SEBELUM : kode "kembali ke form" ditulis berulang dan ikut menyimpan
+//           SELURUH $_POST (termasuk sandi) ke session.
+// SESUDAH : satu fungsi; yang disimpan hanya username.
 function loginBackToForm($pageErrors)
 {
     $_SESSION["postVars"] = array("username" => isset($_POST["username"]) ? $_POST["username"] : "");
@@ -31,6 +44,11 @@ function loginBackToForm($pageErrors)
     exit();
 }
 
+// [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+// SEBELUM : hitungan salah login + penguncian akun tercampur di dalam
+//           if/else bersarang.
+// SESUDAH : dipisah jadi fungsi sendiri supaya mudah dibaca dan diubah.
+//           Aturannya tetap: salah OBIB_LOGIN_ATTEMPTS kali -> dikunci.
 function loginRegisterFailedAttempt($staffQ, $username, $tab)
 {
     $attempts = empty($_SESSION["loginAttempts"]) ? 1 : intval($_SESSION["loginAttempts"]) + 1;
@@ -46,6 +64,10 @@ function loginRegisterFailedAttempt($staffQ, $username, $tab)
     }
 }
 
+// [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+// SEBELUM : cek "akun sedang dikunci" memakai perbandingan == dan <
+//           yang membingungkan.
+// SESUDAH : satu fungsi: true jika masa kunci belum habis.
 function loginIsTimedOut($staff)
 {
     $timeoutEnd = new DateTimeImmutable($staff->getPwdTimeout());
@@ -56,6 +78,11 @@ function loginIsTimedOut($staff)
 #****************************************************************************
 #*  Required fields
 #****************************************************************************
+// [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+// SEBELUM : BUG - $error_found di-reset ke false SETELAH username dicek,
+//           jadi error "username wajib diisi" hilang dan DB tetap di-query.
+// SESUDAH : semua field wajib dicek DULU, kalau ada yang kosong langsung
+//           kembali ke form tanpa menyentuh database.
 $pageErrors = array();
 $username = isset($_POST["username"]) ? trim($_POST["username"]) : "";
 $pwd = isset($_POST["pwd"]) ? $_POST["pwd"] : "";
@@ -78,6 +105,9 @@ $staffQ->connect_e();
 if ($staffQ->errorOccurred()) {
     displayErrorPage($staffQ);
 }
+// [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+// SEBELUM : 2 query (verifySignonMd5 lalu verifySignonPwdHash).
+// SESUDAH : cukup 1 query untuk mengambil data staf.
 $staff = $staffQ->getByUsername($username);
 if ($staffQ->errorOccurred()) {
     displayErrorPage($staffQ);
@@ -97,6 +127,9 @@ if (loginIsTimedOut($staff)) {
     exit();
 }
 
+// [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+// SEBELUM : password_verify + upgrade md5 tersebar di login.php.
+// SESUDAH : semua aturan cek sandi ada di StaffQuery::verifyPassword().
 if (!$staffQ->verifyPassword($staff, $pwd)) {
     # invalid password.  Add one to login attempts.
     loginRegisterFailedAttempt($staffQ, $username, $tab);
@@ -116,6 +149,10 @@ if ($staff->isSuspended()) {
 #**************************************************************************
 #*  Prevent session fixation: new session id after successful signon
 #**************************************************************************
+// [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+// BARU    : ganti ID session setelah login berhasil.
+// ALASAN  : menutup celah "session fixation" (penyerang menyiapkan
+//           session lalu ikut masuk setelah korban login).
 session_regenerate_id(true);
 
 #**************************************************************************

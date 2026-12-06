@@ -37,6 +37,9 @@ class StaffQuery extends Query {
    * @access public
    ****************************************************************************
    */
+  // [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+  // SEBELUM : verifySignonMd5() + verifySignonPwdHash() = 2 query per login.
+  // SESUDAH : 1 query, langsung mengembalikan objek Staff (atau false).
   function getByUsername($username) {
     $sql = $this->mkSQL("select * from staff "
                         . "where username = lower(%Q) ",
@@ -57,6 +60,13 @@ class StaffQuery extends Query {
    * @access public
    ****************************************************************************
    */
+  // [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
+  // SEBELUM : sandi md5 dibandingkan di SQL; hash lama tidak pernah
+  //           diperbarui.
+  // SESUDAH : 1) sandi md5 lama dicek dengan hash_equals (aman dari
+  //              serangan waktu), lalu otomatis diubah ke password_hash;
+  //           2) sandi modern dicek dengan password_verify;
+  //           3) hash usang otomatis di-rehash.
   function verifyPassword($staff, $pwd) {
     $stored = (string)$staff->getPwd();
     if ($stored === '') {
