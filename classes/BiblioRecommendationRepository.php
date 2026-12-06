@@ -8,230 +8,239 @@ require_once("../classes/BiblioDb.php");
 /******************************************************************************
  * BiblioRecommendationRepository
  *
- * Data access layer for `biblio_recommendation` and related catalog/genre
- * recommendation queries.
+ * Data access layer for Rating-Based Recommendations:
+ * - Reads approved ratings from `review` (owned by Admin Management)
+ * - Stores thresholds in `recommendation_settings`
+ * - Uses `biblio_recommendation` (`active_flg = 'N'`) to persist staff
+ *   exclusions from the automatic top-rated list.
  ******************************************************************************
  */
 class BiblioRecommendationRepository
 {
-    public function isSchemaReady()
+    public function isReviewSchemaReady()
+    {
+        return BiblioDb::tableExists('review');
+    }
+
+    public function isSettingsSchemaReady()
+    {
+        return BiblioDb::tableExists('recommendation_settings');
+    }
+
+    public function isExclusionSchemaReady()
     {
         return BiblioDb::tableExists('biblio_recommendation');
     }
 
-    public function findAll($activeFlg = null)
+    /**
+     * Reads recommendation threshold settings, with safe defaults if not yet migrated.
+     */
+    public function getSettings()
     {
-        $sql = "SELECT r.*, b.title, b.title_remainder, b.author,"
-            . " b.call_nmbr1, b.call_nmbr2, b.call_nmbr3, b.opac_flg,"
+        $defaults = array(
+            'min_rating' => 3.50,
+            'min_reviews' => 1,
+            'max_items' => 10,
+            'last_change_dt' => null,
+            'last_change_username' => null,
+        );
+        if (!$this->isSettingsSchemaReady()) {
+            return $defaults;
+        }
+        $row = BiblioDb::fetchOne(
+            "SELECT rs.min_rating, rs.min_reviews, rs.max_items, rs.last_change_dt,"
             . " s.username AS last_change_username"
-            . " FROM biblio_recommendation r"
-            . " JOIN biblio b ON b.bibid = r.bibid"
-            . " LEFT JOIN staff s ON s.userid = r.last_change_userid";
-        $params = array();
-        if ($activeFlg !== null) {
-            $sql .= " WHERE r.active_flg = ?";
-            $params[] = $activeFlg;
-        }
-        $sql .= " ORDER BY r.sort_order ASC, r.create_dt DESC, r.recommendation_id DESC";
-        return BiblioDb::fetchAll($sql, $params);
-    }
-
-    public function countByStatus()
-    {
-        $rows = BiblioDb::fetchAll(
-            "SELECT r.active_flg, COUNT(*) AS total"
-            . " FROM biblio_recommendation r"
-            . " JOIN biblio b ON b.bibid = r.bibid"
-            . " GROUP BY r.active_flg"
+            . " FROM recommendation_settings rs"
+            . " LEFT JOIN staff s ON s.userid = rs.last_change_userid"
+            . " WHERE rs.setting_id = 1"
         );
-        $counts = array('Y' => 0, 'N' => 0);
-        foreach ($rows as $row) {
-            $counts[$row['active_flg']] = (int) $row['total'];
+        if ($row === null) {
+            return $defaults;
         }
-        return $counts;
-    }
-
-    public function findById($recommendationId)
-    {
-        return BiblioDb::fetchOne(
-            "SELECT r.*, b.title, b.title_remainder, b.author,"
-            . " b.call_nmbr1, b.call_nmbr2, b.call_nmbr3, b.opac_flg,"
-            . " s.username AS last_change_username"
-            . " FROM biblio_recommendation r"
-            . " JOIN biblio b ON b.bibid = r.bibid"
-            . " LEFT JOIN staff s ON s.userid = r.last_change_userid"
-            . " WHERE r.recommendation_id = ?",
-            array((int) $recommendationId)
+        return array(
+            'min_rating' => (float) $row['min_rating'],
+            'min_reviews' => (int) $row['min_reviews'],
+            'max_items' => (int) $row['max_items'],
+            'last_change_dt' => $row['last_change_dt'],
+            'last_change_username' => $row['last_change_username'],
         );
     }
 
-    public function findByBibid($bibid, $excludeRecommendationId = null)
+    public function saveSettings($minRating, $minReviews, $maxItems, $staffUserid)
     {
-        if (!$this->isSchemaReady()) {
-            return null;
-        }
-        $sql = "SELECT * FROM biblio_recommendation WHERE bibid = ?";
-        $params = array((int) $bibid);
-        if ($excludeRecommendationId !== null) {
-            $sql .= " AND recommendation_id <> ?";
-            $params[] = (int) $excludeRecommendationId;
-        }
-        return BiblioDb::fetchOne($sql, $params);
-    }
-
-    public function findActiveByBibidForOpac($bibid)
-    {
-        if (!$this->isSchemaReady()) {
-            return null;
-        }
-        return BiblioDb::fetchOne(
-            "SELECT r.*"
-            . " FROM biblio_recommendation r"
-            . " JOIN biblio b ON b.bibid = r.bibid"
-            . " WHERE r.bibid = ? AND r.active_flg = 'Y' AND b.opac_flg = 'Y'"
-            . " AND (r.start_dt IS NULL OR r.start_dt <= CURDATE())"
-            . " AND (r.end_dt IS NULL OR r.end_dt >= CURDATE())",
-            array((int) $bibid)
-        );
-    }
-
-    public function findBiblioSummary($bibid)
-    {
-        return BiblioDb::fetchOne(
-            "SELECT bibid, title, title_remainder, author, call_nmbr1, call_nmbr2, call_nmbr3, opac_flg"
-            . " FROM biblio WHERE bibid = ?",
-            array((int) $bibid)
+        $ratingStr = number_format((float) $minRating, 2, '.', '');
+        return BiblioDb::execute(
+            "INSERT INTO recommendation_settings"
+            . " (setting_id, min_rating, min_reviews, max_items, last_change_dt, last_change_userid)"
+            . " VALUES (1, ?, ?, ?, NOW(), ?)"
+            . " ON DUPLICATE KEY UPDATE"
+            . " min_rating = VALUES(min_rating),"
+            . " min_reviews = VALUES(min_reviews),"
+            . " max_items = VALUES(max_items),"
+            . " last_change_dt = NOW(),"
+            . " last_change_userid = VALUES(last_change_userid)",
+            array($ratingStr, (int) $minReviews, (int) $maxItems, (int) $staffUserid)
         );
     }
 
     /**
-     * Searches catalog records not yet in biblio_recommendation (or all with flag)
-     * so staff can easily pick a book to recommend.
+     * Marks a bibliography as excluded from (or restored to) Top-Rated Recommendations.
      */
-    public function searchCatalog($query = '', $limit = 30)
+    public function setExcluded($bibid, $excluded, $staffUserid)
     {
-        $query = trim((string) $query);
-        $sql = "SELECT b.bibid, b.title, b.title_remainder, b.author,"
-            . " b.call_nmbr1, b.call_nmbr2, b.call_nmbr3, b.opac_flg,"
-            . " r.recommendation_id AS existing_rec_id"
-            . " FROM biblio b"
-            . " LEFT JOIN biblio_recommendation r ON r.bibid = b.bibid";
-        $params = array();
-        if ($query !== '') {
-            $like = '%' . $query . '%';
-            $sql .= " WHERE (b.title LIKE ? OR b.author LIKE ? OR b.call_nmbr1 LIKE ?)";
-            $params[] = $like;
-            $params[] = $like;
-            $params[] = $like;
+        if (!$this->isExclusionSchemaReady()) {
+            return 0;
         }
-        $sql .= " ORDER BY (r.recommendation_id IS NULL) DESC, b.title ASC LIMIT ?";
-        $params[] = (int) $limit;
-        return BiblioDb::fetchAll($sql, $params);
-    }
-
-    public function insert($bibid, $badgeLabel, $staffNote, $sortOrder, $activeFlg, $startDt, $endDt, $staffUserid)
-    {
-        return BiblioDb::insert(
-            "INSERT INTO biblio_recommendation"
-            . " (bibid, badge_label, staff_note, sort_order, active_flg, start_dt, end_dt, create_dt, last_change_dt, last_change_userid)"
-            . " VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), ?)",
-            array(
-                (int) $bibid,
-                $badgeLabel,
-                $staffNote,
-                (int) $sortOrder,
-                $activeFlg,
-                $startDt,
-                $endDt,
-                (int) $staffUserid
-            )
-        );
-    }
-
-    public function update($recommendationId, $badgeLabel, $staffNote, $sortOrder, $activeFlg, $startDt, $endDt, $staffUserid)
-    {
+        $bibid = (int) $bibid;
+        if ($excluded) {
+            return BiblioDb::execute(
+                "INSERT INTO biblio_recommendation"
+                . " (bibid, badge_label, staff_note, sort_order, active_flg, create_dt, last_change_dt, last_change_userid)"
+                . " VALUES (?, NULL, NULL, 0, 'N', NOW(), NOW(), ?)"
+                . " ON DUPLICATE KEY UPDATE"
+                . " active_flg = 'N', last_change_dt = NOW(), last_change_userid = VALUES(last_change_userid)",
+                array($bibid, (int) $staffUserid)
+            );
+        }
         return BiblioDb::execute(
-            "UPDATE biblio_recommendation"
-            . " SET badge_label = ?, staff_note = ?, sort_order = ?, active_flg = ?,"
-            . " start_dt = ?, end_dt = ?, last_change_dt = NOW(), last_change_userid = ?"
-            . " WHERE recommendation_id = ?",
-            array(
-                $badgeLabel,
-                $staffNote,
-                (int) $sortOrder,
-                $activeFlg,
-                $startDt,
-                $endDt,
-                (int) $staffUserid,
-                (int) $recommendationId
-            )
-        );
-    }
-
-    public function delete($recommendationId)
-    {
-        return BiblioDb::execute(
-            "DELETE FROM biblio_recommendation WHERE recommendation_id = ?",
-            array((int) $recommendationId)
+            "DELETE FROM biblio_recommendation WHERE bibid = ?",
+            array($bibid)
         );
     }
 
     /**
-     * Lists active curated recommendations currently visible in OPAC.
+     * Lists highest-rated OPAC-visible books qualifying under the configured thresholds.
      */
-    public function findActiveForOpac($limit = 20)
+    public function findTopRatedForOpac($minRating, $minReviews, $limit)
     {
-        if (!$this->isSchemaReady()) {
+        if (!$this->isReviewSchemaReady()) {
             return array();
         }
+        $exclJoin = "";
+        $exclWhere = "";
+        if ($this->isExclusionSchemaReady()) {
+            $exclJoin = " LEFT JOIN biblio_recommendation ex ON ex.bibid = b.bibid AND ex.active_flg = 'N'";
+            $exclWhere = " AND ex.recommendation_id IS NULL";
+        }
+        $minRatingStr = number_format((float) $minRating, 2, '.', '');
+
         $rows = BiblioDb::fetchAll(
-            "SELECT r.recommendation_id, r.bibid, r.badge_label, r.staff_note, r.sort_order,"
-            . " b.title, b.title_remainder, b.author, b.call_nmbr1, b.call_nmbr2, b.call_nmbr3,"
-            . " COUNT(bc.copyid) AS total_copies,"
-            . " SUM(CASE WHEN bc.status_cd = 'in' THEN 1 ELSE 0 END) AS avail_copies"
-            . " FROM biblio_recommendation r"
-            . " JOIN biblio b ON b.bibid = r.bibid"
-            . " LEFT JOIN biblio_copy bc ON bc.bibid = b.bibid"
-            . " WHERE r.active_flg = 'Y' AND b.opac_flg = 'Y'"
-            . " AND (r.start_dt IS NULL OR r.start_dt <= CURDATE())"
-            . " AND (r.end_dt IS NULL OR r.end_dt >= CURDATE())"
-            . " GROUP BY r.recommendation_id"
-            . " ORDER BY r.sort_order ASC, r.create_dt DESC"
+            "SELECT b.bibid, b.title, b.title_remainder, b.author,"
+            . " b.call_nmbr1, b.call_nmbr2, b.call_nmbr3,"
+            . " ROUND(AVG(rv.rating), 2) AS avg_rating,"
+            . " COUNT(DISTINCT rv.review_id) AS review_count,"
+            . " (SELECT COUNT(*) FROM biblio_copy bc WHERE bc.bibid = b.bibid) AS total_copies,"
+            . " (SELECT COUNT(*) FROM biblio_copy bc WHERE bc.bibid = b.bibid AND bc.status_cd = 'in') AS avail_copies"
+            . " FROM review rv"
+            . " JOIN biblio b ON b.bibid = rv.bibid"
+            . $exclJoin
+            . " WHERE rv.status = 'approved' AND b.opac_flg = 'Y'"
+            . $exclWhere
+            . " GROUP BY b.bibid"
+            . " HAVING AVG(rv.rating) >= ? AND COUNT(DISTINCT rv.review_id) >= ?"
+            . " ORDER BY avg_rating DESC, review_count DESC, b.title ASC"
             . " LIMIT ?",
-            array((int) $limit)
+            array($minRatingStr, (int) $minReviews, (int) $limit)
         );
         return $this->attachGenres($rows);
     }
 
     /**
-     * Finds related OPAC-visible books sharing active genres with $bibid.
+     * Lists all books with at least 1 approved review for the staff management view.
+     */
+    public function findAllRatedForAdmin()
+    {
+        if (!$this->isReviewSchemaReady()) {
+            return array();
+        }
+        $exclJoin = "";
+        $exclSelect = ", 0 AS is_excluded";
+        if ($this->isExclusionSchemaReady()) {
+            $exclJoin = " LEFT JOIN biblio_recommendation ex ON ex.bibid = b.bibid AND ex.active_flg = 'N'";
+            $exclSelect = ", IF(ex.recommendation_id IS NOT NULL, 1, 0) AS is_excluded";
+        }
+
+        $rows = BiblioDb::fetchAll(
+            "SELECT b.bibid, b.title, b.title_remainder, b.author,"
+            . " b.call_nmbr1, b.call_nmbr2, b.call_nmbr3, b.opac_flg,"
+            . " ROUND(AVG(rv.rating), 2) AS avg_rating,"
+            . " COUNT(DISTINCT rv.review_id) AS review_count"
+            . $exclSelect
+            . " FROM review rv"
+            . " JOIN biblio b ON b.bibid = rv.bibid"
+            . $exclJoin
+            . " WHERE rv.status = 'approved'"
+            . " GROUP BY b.bibid"
+            . " ORDER BY avg_rating DESC, review_count DESC, b.title ASC"
+        );
+        return $this->attachGenres($rows);
+    }
+
+    /**
+     * Returns approved rating summary and exclusion flag for a single bibliography.
+     */
+    public function findRatingSummaryForBibid($bibid)
+    {
+        if (!$this->isReviewSchemaReady()) {
+            return null;
+        }
+        $exclJoin = "";
+        $exclSelect = ", 0 AS is_excluded";
+        if ($this->isExclusionSchemaReady()) {
+            $exclJoin = " LEFT JOIN biblio_recommendation ex ON ex.bibid = b.bibid AND ex.active_flg = 'N'";
+            $exclSelect = ", IF(ex.recommendation_id IS NOT NULL, 1, 0) AS is_excluded";
+        }
+        $row = BiblioDb::fetchOne(
+            "SELECT b.bibid, b.opac_flg,"
+            . " ROUND(AVG(rv.rating), 2) AS avg_rating,"
+            . " COUNT(DISTINCT rv.review_id) AS review_count"
+            . $exclSelect
+            . " FROM biblio b"
+            . " LEFT JOIN review rv ON rv.bibid = b.bibid AND rv.status = 'approved'"
+            . $exclJoin
+            . " WHERE b.bibid = ?"
+            . " GROUP BY b.bibid",
+            array((int) $bibid)
+        );
+        if ($row === null || (int) $row['review_count'] === 0) {
+            return null;
+        }
+        $row['avg_rating'] = (float) $row['avg_rating'];
+        $row['review_count'] = (int) $row['review_count'];
+        $row['is_excluded'] = ((int) $row['is_excluded'] === 1);
+        return $row;
+    }
+
+    /**
+     * Finds related OPAC-visible books sharing active genres with $bibid,
+     * prioritizing books with higher approved ratings.
      */
     public function findRelatedByGenres($bibid, $limit = 4)
     {
         if (!BiblioDb::tableExists('genre') || !BiblioDb::tableExists('biblio_genre')) {
             return array();
         }
-        $recJoin = $this->isSchemaReady()
-            ? " LEFT JOIN biblio_recommendation r ON r.bibid = b.bibid AND r.active_flg = 'Y'"
+        $revJoin = $this->isReviewSchemaReady()
+            ? " LEFT JOIN review rv ON rv.bibid = b.bibid AND rv.status = 'approved'"
             : "";
-        $recSelect = $this->isSchemaReady()
-            ? ", r.badge_label"
-            : ", NULL AS badge_label";
-        $recOrder = $this->isSchemaReady()
-            ? "(r.recommendation_id IS NOT NULL) DESC, "
+        $revSelect = $this->isReviewSchemaReady()
+            ? ", ROUND(AVG(rv.rating), 2) AS avg_rating, COUNT(DISTINCT rv.review_id) AS review_count"
+            : ", NULL AS avg_rating, 0 AS review_count";
+        $revOrder = $this->isReviewSchemaReady()
+            ? "avg_rating DESC, review_count DESC, "
             : "";
 
         $rows = BiblioDb::fetchAll(
             "SELECT b.bibid, b.title, b.title_remainder, b.author,"
-            . " COUNT(DISTINCT bg2.genre_id) AS shared_genres" . $recSelect
+            . " COUNT(DISTINCT bg2.genre_id) AS shared_genres" . $revSelect
             . " FROM biblio_genre bg1"
             . " JOIN genre g ON g.genre_id = bg1.genre_id AND g.active_flg = 'Y'"
             . " JOIN biblio_genre bg2 ON bg2.genre_id = bg1.genre_id AND bg2.bibid <> bg1.bibid"
             . " JOIN biblio b ON b.bibid = bg2.bibid AND b.opac_flg = 'Y'"
-            . $recJoin
+            . $revJoin
             . " WHERE bg1.bibid = ?"
             . " GROUP BY b.bibid"
-            . " ORDER BY shared_genres DESC, " . $recOrder . "b.title ASC"
+            . " ORDER BY shared_genres DESC, " . $revOrder . "b.title ASC"
             . " LIMIT ?",
             array((int) $bibid, (int) $limit)
         );

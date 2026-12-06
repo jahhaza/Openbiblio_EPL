@@ -8,17 +8,18 @@ require_once("../classes/BiblioRecommendationRepository.php");
 /******************************************************************************
  * BiblioRecommendationService
  *
- * Business logic and validation for curated OPAC recommendations and
- * genre-based book recommendations.
+ * Business rules for Top-Rated Library Recommendations (derived from approved
+ * rows in `review`) and genre-based related books.
  ******************************************************************************
  */
 class BiblioRecommendationService
 {
-    const STATUSES = array('Y', 'N');
-    const BADGE_MAX_LENGTH = 60;
-    const NOTE_MAX_LENGTH = 1000;
-    const SORT_MIN = -999;
-    const SORT_MAX = 9999;
+    const MIN_RATING_LOW = 1.0;
+    const MIN_RATING_HIGH = 5.0;
+    const MIN_REVIEWS_LOW = 1;
+    const MIN_REVIEWS_HIGH = 100;
+    const MAX_ITEMS_LOW = 1;
+    const MAX_ITEMS_HIGH = 50;
 
     /** @var BiblioRecommendationRepository */
     private $repository;
@@ -30,193 +31,164 @@ class BiblioRecommendationService
 
     public function isSchemaReady()
     {
-        return $this->repository->isSchemaReady();
+        return $this->repository->isReviewSchemaReady();
     }
 
-    public function isValidStatus($status)
+    public function getSettings()
     {
-        return in_array($status, self::STATUSES, true);
+        return $this->repository->getSettings();
     }
 
-    public function listRecommendations($status = null)
+    /**
+     * Validates and updates recommendation thresholds.
+     * @return string[] locale error keys (empty on success)
+     */
+    public function updateSettings(array $input, $staffUserid)
     {
-        if ($status !== null && !$this->isValidStatus($status)) {
-            $status = null;
+        $errors = array();
+        $rawMinRating = trim(isset($input['min_rating']) ? (string) $input['min_rating'] : '');
+        $rawMinReviews = trim(isset($input['min_reviews']) ? (string) $input['min_reviews'] : '');
+        $rawMaxItems = trim(isset($input['max_items']) ? (string) $input['max_items'] : '');
+
+        if (!is_numeric($rawMinRating)
+            || (float) $rawMinRating < self::MIN_RATING_LOW
+            || (float) $rawMinRating > self::MIN_RATING_HIGH) {
+            $errors[] = 'recErrMinRating';
         }
-        return $this->repository->findAll($status);
+        if (!ctype_digit($rawMinReviews)
+            || (int) $rawMinReviews < self::MIN_REVIEWS_LOW
+            || (int) $rawMinReviews > self::MIN_REVIEWS_HIGH) {
+            $errors[] = 'recErrMinReviews';
+        }
+        if (!ctype_digit($rawMaxItems)
+            || (int) $rawMaxItems < self::MAX_ITEMS_LOW
+            || (int) $rawMaxItems > self::MAX_ITEMS_HIGH) {
+            $errors[] = 'recErrMaxItems';
+        }
+        if (count($errors) > 0) {
+            return $errors;
+        }
+
+        $this->repository->saveSettings(
+            (float) $rawMinRating,
+            (int) $rawMinReviews,
+            (int) $rawMaxItems,
+            $staffUserid
+        );
+        return array();
     }
 
-    public function statusCounts()
+    public function toggleExclusion($bibid, $exclude, $staffUserid)
     {
-        return $this->repository->countByStatus();
+        $bibid = (int) $bibid;
+        if ($bibid <= 0) {
+            return array('recErrBibNotFound');
+        }
+        $this->repository->setExcluded($bibid, (bool) $exclude, $staffUserid);
+        return array();
     }
 
-    public function getRecommendation($recommendationId)
+    /**
+     * Returns top-rated books currently visible on OPAC, respecting settings
+     * and staff exclusions.
+     */
+    public function listTopRatedForOpac($limitOverride = null)
     {
-        return $this->repository->findById($recommendationId);
+        $settings = $this->getSettings();
+        $limit = $limitOverride !== null ? min((int) $limitOverride, $settings['max_items']) : $settings['max_items'];
+        if ($limit < 1) {
+            $limit = 1;
+        }
+        return $this->repository->findTopRatedForOpac(
+            $settings['min_rating'],
+            $settings['min_reviews'],
+            $limit
+        );
     }
 
-    public function getRecommendationByBibid($bibid)
+    /**
+     * Backward-compatible alias for OPAC callers.
+     */
+    public function listFeaturedForOpac($limit = null)
     {
-        return $this->repository->findByBibid($bibid);
+        return $this->listTopRatedForOpac($limit);
     }
 
-    public function getActiveRecommendationForOpac($bibid)
+    /**
+     * Lists all books with approved reviews plus computed recommendation status
+     * for the staff Recommendation Management dashboard.
+     *
+     * Status values: 'shown' | 'excluded' | 'below_threshold' | 'opac_off' | 'over_limit'
+     */
+    public function listRatedForAdmin($statusFilter = null)
     {
-        return $this->repository->findActiveByBibidForOpac($bibid);
+        $settings = $this->getSettings();
+        $rows = $this->repository->findAllRatedForAdmin();
+        $shownCount = 0;
+        $counts = array(
+            'shown' => 0,
+            'excluded' => 0,
+            'below_threshold' => 0,
+            'opac_off' => 0,
+            'over_limit' => 0,
+        );
+
+        $enriched = array();
+        foreach ($rows as $row) {
+            $isExcluded = ((int) $row['is_excluded'] === 1);
+            $avg = (float) $row['avg_rating'];
+            $revCount = (int) $row['review_count'];
+
+            if ($isExcluded) {
+                $status = 'excluded';
+            } elseif ($row['opac_flg'] !== 'Y') {
+                $status = 'opac_off';
+            } elseif ($avg < $settings['min_rating'] || $revCount < $settings['min_reviews']) {
+                $status = 'below_threshold';
+            } elseif ($shownCount >= $settings['max_items']) {
+                $status = 'over_limit';
+            } else {
+                $status = 'shown';
+                $shownCount++;
+            }
+
+            $counts[$status]++;
+            $row['rec_status'] = $status;
+            $row['opac_rank'] = ($status === 'shown') ? $shownCount : null;
+            if ($statusFilter === null || $statusFilter === $status) {
+                $enriched[] = $row;
+            }
+        }
+
+        return array(
+            'settings' => $settings,
+            'counts' => $counts,
+            'items' => $enriched,
+        );
     }
 
-    public function getBiblioSummary($bibid)
+    /**
+     * Returns approved rating info for a bibliography, including whether it
+     * currently qualifies as a Top-Rated Recommendation on OPAC.
+     */
+    public function getBookRecommendationStatus($bibid)
     {
-        return $this->repository->findBiblioSummary($bibid);
-    }
-
-    public function searchCatalog($query = '')
-    {
-        return $this->repository->searchCatalog($query);
-    }
-
-    public function listFeaturedForOpac($limit = 20)
-    {
-        return $this->repository->findActiveForOpac($limit);
+        $summary = $this->repository->findRatingSummaryForBibid($bibid);
+        if ($summary === null) {
+            return null;
+        }
+        $settings = $this->getSettings();
+        $summary['qualifies'] = (
+            !$summary['is_excluded']
+            && $summary['opac_flg'] === 'Y'
+            && $summary['avg_rating'] >= $settings['min_rating']
+            && $summary['review_count'] >= $settings['min_reviews']
+        );
+        return $summary;
     }
 
     public function listRelatedByGenres($bibid, $limit = 4)
     {
         return $this->repository->findRelatedByGenres($bibid, $limit);
-    }
-
-    /**
-     * Validates and creates a curated recommendation.
-     * @return array ['errors' => string[], 'recommendation_id' => int|null, 'title' => string]
-     */
-    public function createRecommendation(array $input, $staffUserid)
-    {
-        $bibid = isset($input['bibid']) && ctype_digit((string) $input['bibid']) ? (int) $input['bibid'] : 0;
-        $bib = $bibid > 0 ? $this->repository->findBiblioSummary($bibid) : null;
-        if ($bib === null) {
-            return array('errors' => array('recErrBibNotFound'), 'recommendation_id' => null, 'title' => '');
-        }
-        if ($this->repository->findByBibid($bibid) !== null) {
-            return array('errors' => array('recErrDuplicateBib'), 'recommendation_id' => null, 'title' => (string) $bib['title']);
-        }
-
-        list($clean, $errors) = $this->validateFields($input);
-        if (count($errors) > 0) {
-            return array('errors' => $errors, 'recommendation_id' => null, 'title' => (string) $bib['title']);
-        }
-
-        $id = $this->repository->insert(
-            $bibid,
-            $clean['badge_label'],
-            $clean['staff_note'],
-            $clean['sort_order'],
-            $clean['active_flg'],
-            $clean['start_dt'],
-            $clean['end_dt'],
-            $staffUserid
-        );
-        return array('errors' => array(), 'recommendation_id' => $id, 'title' => (string) $bib['title']);
-    }
-
-    /**
-     * Validates and updates a curated recommendation.
-     * @return string[] error locale keys
-     */
-    public function updateRecommendation($recommendationId, array $input, $staffUserid)
-    {
-        $existing = $this->repository->findById($recommendationId);
-        if ($existing === null) {
-            return array('recErrNotFound');
-        }
-
-        list($clean, $errors) = $this->validateFields($input);
-        if (count($errors) > 0) {
-            return $errors;
-        }
-
-        $this->repository->update(
-            $recommendationId,
-            $clean['badge_label'],
-            $clean['staff_note'],
-            $clean['sort_order'],
-            $clean['active_flg'],
-            $clean['start_dt'],
-            $clean['end_dt'],
-            $staffUserid
-        );
-        return array();
-    }
-
-    public function deleteRecommendation($recommendationId)
-    {
-        $existing = $this->repository->findById($recommendationId);
-        if ($existing === null) {
-            return array('recErrNotFound');
-        }
-        $this->repository->delete($recommendationId);
-        return array();
-    }
-
-    private function validateFields(array $input)
-    {
-        $errors = array();
-        $badge = trim(isset($input['badge_label']) ? (string) $input['badge_label'] : '');
-        $note = trim(isset($input['staff_note']) ? (string) $input['staff_note'] : '');
-        $rawSort = trim(isset($input['sort_order']) ? (string) $input['sort_order'] : '0');
-        $startDt = trim(isset($input['start_dt']) ? (string) $input['start_dt'] : '');
-        $endDt = trim(isset($input['end_dt']) ? (string) $input['end_dt'] : '');
-        $activeFlg = (isset($input['active_flg']) && $input['active_flg'] === 'Y') ? 'Y' : 'N';
-
-        if (strlen($badge) > self::BADGE_MAX_LENGTH) {
-            $errors[] = 'recErrBadgeTooLong';
-        }
-        if (strlen($note) > self::NOTE_MAX_LENGTH) {
-            $errors[] = 'recErrNoteTooLong';
-        }
-
-        $sortOrder = 0;
-        if ($rawSort !== '') {
-            if (!preg_match('/^-?\d+$/', $rawSort)) {
-                $errors[] = 'recErrSortInvalid';
-            } else {
-                $sortOrder = (int) $rawSort;
-                if ($sortOrder < self::SORT_MIN || $sortOrder > self::SORT_MAX) {
-                    $errors[] = 'recErrSortInvalid';
-                }
-            }
-        }
-
-        $dateValid = true;
-        if ($startDt !== '' && !self::isValidIsoDate($startDt)) {
-            $dateValid = false;
-        }
-        if ($endDt !== '' && !self::isValidIsoDate($endDt)) {
-            $dateValid = false;
-        }
-        if ($dateValid && $startDt !== '' && $endDt !== '' && $endDt < $startDt) {
-            $dateValid = false;
-        }
-        if (!$dateValid) {
-            $errors[] = 'recErrDateInvalid';
-        }
-
-        $clean = array(
-            'badge_label' => $badge === '' ? null : $badge,
-            'staff_note' => $note === '' ? null : $note,
-            'sort_order' => $sortOrder,
-            'active_flg' => $activeFlg,
-            'start_dt' => $startDt === '' ? null : $startDt,
-            'end_dt' => $endDt === '' ? null : $endDt,
-        );
-        return array($clean, $errors);
-    }
-
-    private static function isValidIsoDate($date)
-    {
-        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)) {
-            return false;
-        }
-        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
     }
 }

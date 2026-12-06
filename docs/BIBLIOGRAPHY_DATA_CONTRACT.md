@@ -29,23 +29,22 @@ Many-to-many link between `biblio.bibid` and `genre.genre_id`.
 | `genre_id` | `integer NOT NULL` | Indexed (`idx_bg_genre`) |
 | `create_dt` | `datetime NOT NULL` | |
 
-## 3. `biblio_recommendation`
-Curated bibliography recommendations ("Staff Picks") managed by cataloging staff and
-displayed on OPAC (alongside automatic genre-based related books).
+## 3. `recommendation_settings` & `biblio_recommendation` (Top-Rated Recommendations)
+OPAC recommendations are generated automatically from **approved** rows in `review`
+(owned by Admin Management), ranked by `AVG(rating) DESC, COUNT(review_id) DESC, title ASC`.
 
+### `recommendation_settings` (singleton row `setting_id = 1`)
 | Column | Type | Notes |
 | --- | --- | --- |
-| `recommendation_id` | `integer auto_increment PK` | |
-| `bibid` | `integer NOT NULL UNIQUE` | One curated entry per bibliography |
-| `badge_label` | `varchar(60) NULL` | e.g. `Staff Pick`, `Must Read`, `Book of the Month` |
-| `staff_note` | `text NULL` | Librarian's note displayed in OPAC |
-| `sort_order` | `integer NOT NULL default 0` | Lower numbers appear first |
-| `active_flg` | `char(1) NOT NULL default 'Y'` | `'Y'` visible in OPAC, `'N'` hidden |
-| `start_dt` | `date NULL` | Optional start date (inclusive) |
-| `end_dt` | `date NULL` | Optional end date (inclusive) |
-| `create_dt` | `datetime NOT NULL` | |
+| `setting_id` | `tinyint PK` | Always `1` |
+| `min_rating` | `decimal(3,2) NOT NULL default 3.50` | Minimum approved average rating (`1.00`–`5.00`) |
+| `min_reviews` | `integer NOT NULL default 1` | Minimum approved review count (`1`–`100`) |
+| `max_items` | `integer NOT NULL default 10` | Max books shown on OPAC (`1`–`50`) |
 | `last_change_dt` | `datetime NOT NULL` | |
 | `last_change_userid` | `integer NULL` | Staff `userid` |
 
-OPAC visibility rule: show rows where `active_flg = 'Y'`, `biblio.opac_flg = 'Y'`,
-`(start_dt IS NULL OR start_dt <= CURDATE())`, and `(end_dt IS NULL OR end_dt >= CURDATE())`.
+### `biblio_recommendation` (staff exclusion overrides)
+Rows with `active_flg = 'N'` exclude a specific `bibid` from automatic Top-Rated OPAC recommendations.
+
+OPAC visibility rule: show books where `biblio.opac_flg = 'Y'`, `review.status = 'approved'`,
+`AVG(rating) >= min_rating`, `COUNT(review_id) >= min_reviews`, and not excluded in `biblio_recommendation`.

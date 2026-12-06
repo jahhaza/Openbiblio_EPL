@@ -133,17 +133,46 @@ $trans["recErrCsrf"] = "\$text = 'Das Formular ist abgelaufen. Bitte erneut vers
 $trans["recErrLoad"] = "\$text = 'Empfehlungen konnten nicht geladen werden. Bitte SQL-Migrationen prüfen.';";
 
 # OPAC Display
-$trans["opacFeaturedHdr"] = "\$text = 'Empfehlungen der Bibliothek';";
-$trans["opacFeaturedViewAll"] = "\$text = 'Alle Empfehlungen & Genres entdecken';";
+$trans["opacFeaturedHdr"] = "\$text = 'Am besten bewertete Empfehlungen';";
+$trans["opacFeaturedViewAll"] = "\$text = 'Alle Top-Bewertungen & Genres entdecken';";
 $trans["opacBrowseGenresHdr"] = "\$text = 'Nach Genre stöbern';";
-$trans["opacRecPageTitle"] = "\$text = 'Buchempfehlungen & Genres';";
-$trans["opacRecDefaultBadge"] = "\$text = 'Empfehlung';";
+$trans["opacRecPageTitle"] = "\$text = 'Top bewertete Medien & Genres';";
+$trans["opacRecDefaultBadge"] = "\$text = 'Top bewertet';";
 $trans["opacRecCopiesAvail"] = "\$text = '%avail% von %total% Exemplaren verfügbar';";
 $trans["opacRecNoCopies"] = "\$text = 'Präsenzbestand / Keine Exemplare';";
-$trans["opacGenreFilterClear"] = "\$text = 'Alle Empfehlungen anzeigen';";
+$trans["opacGenreFilterClear"] = "\$text = 'Top-Bewertungen anzeigen';";
 $trans["opacGenreResultsHdr"] = "\$text = 'Medien im Genre: %name%';";
 $trans["opacGenreNoBooks"] = "\$text = 'In diesem Genre sind derzeit keine OPAC-Titel gelistet.';";
 $trans["opacRelatedHdr"] = "\$text = 'Ähnliche Medien nach Genre';";
-$trans["opacStaffPickBanner"] = "\$text = 'Empfehlung der Bibliothek';";
+$trans["opacStaffPickBanner"] = "\$text = 'Top bewertete Empfehlung';";
+
+# Top-Rated Recommendation Management (Rating-Based)
+$trans["recTopSettingsHdr"] = "\$text = 'Einstellungen für Top-Bewertungen';";
+$trans["recTopSettingsHint"] = "\$text = 'Empfehlungen im OPAC werden automatisch aus freigegebenen Bewertungen nach höchster Durchschnittsbewertung erstellt.';";
+$trans["recFieldMinRating"] = "\$text = 'Mindestbewertung (1.0 - 5.0)';";
+$trans["recFieldMinReviews"] = "\$text = 'Mindestanzahl Bewertungen';";
+$trans["recFieldMaxItems"] = "\$text = 'Maximale Anzahl Empfehlungen';";
+$trans["recSaveSettings"] = "\$text = 'Einstellungen speichern';";
+$trans["recColRank"] = "\$text = 'Rang';";
+$trans["recColRating"] = "\$text = 'Ø Bewertung';";
+$trans["recColReviews"] = "\$text = 'Freigegebene Bewertungen';";
+$trans["recTopStatus_shown"] = "\$text = 'Im OPAC sichtbar';";
+$trans["recTopStatus_excluded"] = "\$text = 'Ausgeschlossen';";
+$trans["recTopStatus_below_threshold"] = "\$text = 'Unter Schwellenwert';";
+$trans["recTopStatus_opac_off"] = "\$text = 'OPAC ausgeblendet';";
+$trans["recTopStatus_over_limit"] = "\$text = 'Über Limit';";
+$trans["recActionExclude"] = "\$text = 'Ausschließen';";
+$trans["recActionRestore"] = "\$text = 'Wiederherstellen';";
+$trans["recReviewModLink"] = "\$text = 'Bewertungen moderieren';";
+$trans["recTopNone"] = "\$text = 'Derzeit gibt es keine Medien mit freigegebenen Bewertungen.';";
+$trans["recOpacNone"] = "\$text = 'Derzeit erfüllen keine Medien die Empfehlungskriterien.';";
+$trans["recMsgSettingsSaved"] = "\$text = 'Empfehlungseinstellungen wurden gespeichert.';";
+$trans["recMsgExcluded"] = "\$text = 'Medium wurde aus den OPAC-Empfehlungen ausgeschlossen.';";
+$trans["recMsgRestored"] = "\$text = 'Medium wurde für OPAC-Empfehlungen wiederhergestellt.';";
+$trans["recErrMinRating"] = "\$text = 'Die Mindestbewertung muss zwischen 1.0 und 5.0 liegen.';";
+$trans["recErrMinReviews"] = "\$text = 'Die Mindestanzahl Bewertungen muss zwischen 1 und 100 liegen.';";
+$trans["recErrMaxItems"] = "\$text = 'Die maximale Anzahl muss zwischen 1 und 50 liegen.';";
+$trans["recRatingSummary"] = "\$text = '%rating% / 5 (%count% Bewertungen)';";
+$trans["recManageLink"] = "\$text = 'Empfehlungseinstellungen';";
 
 ?>

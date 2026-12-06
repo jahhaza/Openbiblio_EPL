@@ -288,19 +288,7 @@ $menu_items = [
             [
                 'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("recNav"),
                 'url' => '../catalog/recommendation_list.php',
-                'icon' => 'fas fa-circle',
-                'children' => [
-                    $tab == 'cataloging' && $nav == 'recommendations' && basename($_SERVER['PHP_SELF']) == 'recommendation_new_form.php' ? [
-                        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("recNewNav"),
-                        'url' => '../catalog/recommendation_new_form.php?reset=Y',
-                        'icon' => 'far fa-circle',
-                    ] : null,
-                    $tab == 'cataloging' && $nav == 'recommendations' && basename($_SERVER['PHP_SELF']) == 'recommendation_edit_form.php' && !empty($_GET['id']) ? [
-                        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("recEditNav"),
-                        'url' => '../catalog/recommendation_edit_form.php?id=' . HURL($_GET['id']),
-                        'icon' => 'far fa-circle',
-                    ] : null,
-                ]
+                'icon' => 'fas fa-circle'
             ],
         ]
     ],

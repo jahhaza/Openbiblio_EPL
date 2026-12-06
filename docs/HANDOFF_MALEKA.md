@@ -17,12 +17,12 @@
   - Ekstensi model `classes/Biblio.php` (`getGenreIds()`, `setGenreIds()`, `isGenreIdsModified()`) dan `classes/BiblioQuery.php` (otomatis memuat, menyinkronkan saat `insert`/`update`, serta membersihkan relasi saat `delete`).
 
 ### A.2 Recommendation Management (`catalog/`, `opac/`)
-- **Kurasi Rekomendasi Pustakawan (*Staff Picks*)**: pustakawan dapat memilih buku dari katalog (dilengkapi pencarian judul/penulis/call number), memberi *highlight badge* (mis. `Must Read`, `Staff Pick`), menulis catatan rekomendasi, mengatur urutan tampil, status aktif, serta jadwal tayang opsional (`start_dt` – `end_dt`).
-- **Pintasan Cepat di Detail Buku (`shared/biblio_view.php`)**: tombol *Feature in OPAC Recommendations* / *Edit OPAC Recommendation* langsung dari halaman detail katalog staf.
+- **Rekomendasi Otomatis Berbasis Rating Tertinggi (*Top-Rated Recommendations*)**: mengambil buku OPAC (`opac_flg = 'Y'`) berdasarkan rata-rata rating tertinggi dari ulasan berstatus `approved` pada tabel `review` (terintegrasi langsung dengan modul **B. Review Moderation**).
+- **Pengaturan Ambang Batas & Kontrol Staf (`catalog/recommendation_list.php`)**: pustakawan dapat mengatur `min_rating`, `min_reviews`, dan `max_items` (`recommendation_settings`), memfilter status kelayakan buku (`Shown in OPAC`, `Excluded by Staff`, `Below Threshold`, `OPAC Hidden`, `Over Max Limit`), serta melakukan **Exclude / Restore** pada buku tertentu.
 - **Showcase & Penjelajahan di OPAC**:
-  - Widget *Librarian Recommendations* & *Browse by Genre* di beranda OPAC (`opac/index.php` melalui `opac/recommendations_widget.php`).
-  - Halaman khusus `opac/recommendations.php` untuk menjelajahi seluruh buku rekomendasi beserta ketersediaan eksemplar dan memfilter katalog publik berdasarkan genre.
-  - Banner *Librarian Recommendation* serta bagian otomatis **Similar Books by Genre** (*related books* berdasarkan kesamaan genre aktif) pada halaman detail buku OPAC (`shared/biblio_view.php?bibid=...&tab=opac`).
+  - Widget *Top Rated Recommendations* & *Browse by Genre* di beranda OPAC (`opac/index.php` melalui `opac/recommendations_widget.php`).
+  - Halaman khusus `opac/recommendations.php` untuk melihat peringkat buku rating tertinggi beserta ketersediaan eksemplar dan memfilter katalog publik berdasarkan genre.
+  - Banner *Top Rated Library Recommendation* serta bagian otomatis **Similar Books by Genre** (diurutkan berdasarkan kesamaan genre & rating tertinggi) pada halaman detail buku OPAC (`shared/biblio_view.php?bibid=...&tab=opac`).
 
 ---
 
@@ -59,7 +59,7 @@ Tidak perlu langkah tambahan — skema tabel sudah disertakan di `install/0.8.1/
 | Domain Genre | `classes/BiblioGenreRepository.php`, `classes/BiblioGenreService.php` | Data access, validasi, slugify, & sinkronisasi relasi genre |
 | Domain Rekomendasi | `classes/BiblioRecommendationRepository.php`, `classes/BiblioRecommendationService.php` | Data access & logika kurasi OPAC + rekomendasi berbasis genre |
 | UI Staf – Genre | `catalog/genre_list.php`, `genre_books.php`, `genre_new_form.php`, `genre_new.php`, `genre_edit_form.php`, `genre_edit.php`, `genre_del_confirm.php`, `genre_del.php` | Halaman manajemen genre di tab Cataloging |
-| UI Staf – Rekomendasi | `catalog/recommendation_list.php`, `recommendation_new_form.php`, `recommendation_new.php`, `recommendation_edit_form.php`, `recommendation_edit.php`, `recommendation_del_confirm.php`, `recommendation_del.php` | Halaman manajemen rekomendasi di tab Cataloging |
+| UI Staf – Rekomendasi | `catalog/recommendation_list.php`, `recommendation_settings_save.php`, `recommendation_toggle.php` | Pengaturan ambang rating tertinggi & *exclude/restore* buku di tab Cataloging |
 | UI Publik – OPAC | `opac/recommendations.php`, `opac/recommendations_widget.php` | Halaman rekomendasi & filter genre OPAC serta widget beranda |
 | Lokalisasi | `locale/en/bibliography_management.php`, `locale/de/bibliography_management.php` | Teks multibahasa terisolasi (`en` & `de`) |
 

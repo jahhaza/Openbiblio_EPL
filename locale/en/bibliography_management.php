@@ -133,17 +133,46 @@ $trans["recErrCsrf"] = "\$text = 'The form session has expired. Please try again
 $trans["recErrLoad"] = "\$text = 'Recommendations could not be loaded. Please ensure Bibliography Management SQL migrations have been applied.';";
 
 # OPAC Display
-$trans["opacFeaturedHdr"] = "\$text = 'Librarian Recommendations';";
-$trans["opacFeaturedViewAll"] = "\$text = 'Browse All Recommendations & Genres';";
+$trans["opacFeaturedHdr"] = "\$text = 'Top Rated Recommendations';";
+$trans["opacFeaturedViewAll"] = "\$text = 'Browse All Top Rated & Genres';";
 $trans["opacBrowseGenresHdr"] = "\$text = 'Browse by Genre';";
-$trans["opacRecPageTitle"] = "\$text = 'Recommended Books & Browse by Genre';";
-$trans["opacRecDefaultBadge"] = "\$text = 'Recommended';";
+$trans["opacRecPageTitle"] = "\$text = 'Top Rated Books & Browse by Genre';";
+$trans["opacRecDefaultBadge"] = "\$text = 'Top Rated';";
 $trans["opacRecCopiesAvail"] = "\$text = '%avail% of %total% copies available';";
 $trans["opacRecNoCopies"] = "\$text = 'Reference / No copies listed';";
-$trans["opacGenreFilterClear"] = "\$text = 'Show All Featured Picks';";
+$trans["opacGenreFilterClear"] = "\$text = 'Show Top Rated Books';";
 $trans["opacGenreResultsHdr"] = "\$text = 'Books in Genre: %name%';";
 $trans["opacGenreNoBooks"] = "\$text = 'No OPAC titles are currently listed under this genre.';";
 $trans["opacRelatedHdr"] = "\$text = 'Similar Books by Genre';";
-$trans["opacStaffPickBanner"] = "\$text = 'Librarian Recommendation';";
+$trans["opacStaffPickBanner"] = "\$text = 'Top Rated Library Recommendation';";
+
+# Top-Rated Recommendation Management (Rating-Based)
+$trans["recTopSettingsHdr"] = "\$text = 'Top-Rated Recommendation Settings';";
+$trans["recTopSettingsHint"] = "\$text = 'Recommendations on OPAC are generated automatically from approved member reviews sorted by highest average rating.';";
+$trans["recFieldMinRating"] = "\$text = 'Minimum Average Rating (1.0 - 5.0)';";
+$trans["recFieldMinReviews"] = "\$text = 'Minimum Approved Reviews';";
+$trans["recFieldMaxItems"] = "\$text = 'Maximum Recommendations Shown';";
+$trans["recSaveSettings"] = "\$text = 'Save Settings';";
+$trans["recColRank"] = "\$text = 'Rank';";
+$trans["recColRating"] = "\$text = 'Avg Rating';";
+$trans["recColReviews"] = "\$text = 'Approved Reviews';";
+$trans["recTopStatus_shown"] = "\$text = 'Shown in OPAC';";
+$trans["recTopStatus_excluded"] = "\$text = 'Excluded by Staff';";
+$trans["recTopStatus_below_threshold"] = "\$text = 'Below Threshold';";
+$trans["recTopStatus_opac_off"] = "\$text = 'OPAC Hidden';";
+$trans["recTopStatus_over_limit"] = "\$text = 'Over Max Limit';";
+$trans["recActionExclude"] = "\$text = 'Exclude';";
+$trans["recActionRestore"] = "\$text = 'Restore';";
+$trans["recReviewModLink"] = "\$text = 'Moderate Reviews';";
+$trans["recTopNone"] = "\$text = 'No books currently have approved member reviews.';";
+$trans["recOpacNone"] = "\$text = 'No top-rated recommendations meet the library criteria yet.';";
+$trans["recMsgSettingsSaved"] = "\$text = 'Recommendation settings have been updated.';";
+$trans["recMsgExcluded"] = "\$text = 'Book has been excluded from OPAC recommendations.';";
+$trans["recMsgRestored"] = "\$text = 'Book has been restored to OPAC recommendations.';";
+$trans["recErrMinRating"] = "\$text = 'Minimum rating must be a number between 1.0 and 5.0.';";
+$trans["recErrMinReviews"] = "\$text = 'Minimum approved reviews must be a whole number between 1 and 100.';";
+$trans["recErrMaxItems"] = "\$text = 'Maximum items must be a whole number between 1 and 50.';";
+$trans["recRatingSummary"] = "\$text = '%rating% / 5 (%count% reviews)';";
+$trans["recManageLink"] = "\$text = 'Recommendation Settings';";
 
 ?>

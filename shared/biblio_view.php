@@ -136,8 +136,7 @@ if ($tab == "opac") {
 <?php echo $msg ?>
 <?php
 $bmGenres = array();
-$bmCuratedRec = null;
-$bmOpacRec = null;
+$bmRatingInfo = null;
 $bmRelatedBooks = array();
 try {
     $bmGenreSvc = new BiblioGenreService();
@@ -146,30 +145,26 @@ try {
         $bmGenres = $bmGenreSvc->getGenresForBiblio($bibid, $tab == "opac");
     }
     if ($bmRecSvc->isSchemaReady()) {
+        $bmRatingInfo = $bmRecSvc->getBookRecommendationStatus($bibid);
         if ($tab == "opac") {
-            $bmOpacRec = $bmRecSvc->getActiveRecommendationForOpac($bibid);
             $bmRelatedBooks = $bmRecSvc->listRelatedByGenres($bibid, 4);
-        } else {
-            $bmCuratedRec = $bmRecSvc->getRecommendationByBibid($bibid);
         }
     }
 } catch (Exception $e) {
     error_log("biblio_view bibliography_management: " . $e->getMessage());
 }
-if ($tab == "opac" && $bmOpacRec !== null) {
-    $bmBadge = !empty($bmOpacRec["badge_label"]) ? $bmOpacRec["badge_label"] : $bmLoc->getText("opacRecDefaultBadge");
+if ($tab == "opac" && $bmRatingInfo !== null && $bmRatingInfo["qualifies"]) {
+    $bmRatingLabel = $bmLoc->getText("recRatingSummary", array(
+        "rating" => number_format($bmRatingInfo["avg_rating"], 2),
+        "count" => $bmRatingInfo["review_count"],
+    ));
 ?>
 <table class="primary" style="margin-bottom: 12px;">
 	<tr>
 		<th align="left">
-            <?php echo $bmLoc->getText("opacStaffPickBanner"); ?>: <?php echo mgmtBadge($bmBadge, "warning"); ?>
+            <?php echo $bmLoc->getText("opacStaffPickBanner"); ?>: <?php echo mgmtBadge($bmRatingLabel, "warning"); ?>
         </th>
 	</tr>
-    <?php if (!empty($bmOpacRec["staff_note"])) { ?>
-	<tr>
-		<td class="primary"><i><?php echo nl2br(H($bmOpacRec["staff_note"])); ?></i></td>
-	</tr>
-    <?php } ?>
 </table>
 <?php } ?>
 <table class="primary">
@@ -327,17 +322,14 @@ if ($tab == "cataloging") {
 	href="../catalog/biblio_copy_new_form.php?bibid=<?php echo HURL($bibid); ?>&reset=Y">
         <?php echo $loc->getText("biblioViewNewCopy"); ?>
     </a>
-<?php if ($bmCuratedRec !== null) { ?>
+<?php if ($bmRatingInfo !== null) { ?>
     &nbsp;|&nbsp;
-    <a href="../catalog/recommendation_edit_form.php?id=<?php echo HURL($bmCuratedRec["recommendation_id"]); ?>">
-        <?php echo $bmLoc->getText("recQuickEditLink"); ?>
-    </a>
-<?php } else { ?>
-    &nbsp;|&nbsp;
-    <a href="../catalog/recommendation_new_form.php?bibid=<?php echo HURL($bibid); ?>">
-        <?php echo $bmLoc->getText("recQuickAddLink"); ?>
-    </a>
+    <?php echo mgmtBadge(number_format($bmRatingInfo["avg_rating"], 2) . " / 5 (" . $bmRatingInfo["review_count"] . ")", "warning"); ?>
 <?php } ?>
+    &nbsp;|&nbsp;
+    <a href="../catalog/recommendation_list.php">
+        <?php echo $bmLoc->getText("recManageLink"); ?>
+    </a>
 <br />
 <?php
     $copyCols = 7;
@@ -498,8 +490,8 @@ if (! $copy = $copyQ->execSelect($bibid)) {
 			<a href="../shared/biblio_view.php?bibid=<?php echo HURL($rel["bibid"]); ?>&amp;tab=opac">
 				<b><?php echo H($rel["title"]); ?></b>
 			</a>
-			<?php if (!empty($rel["badge_label"])) { ?>
-				<?php echo mgmtBadge($rel["badge_label"], "warning"); ?>
+			<?php if (!empty($rel["avg_rating"])) { ?>
+				<?php echo mgmtBadge(number_format((float) $rel["avg_rating"], 1) . " / 5", "warning"); ?>
 			<?php } ?>
 			<?php if (!empty($rel["author"])) { ?>
 				<br><font class="small"><?php echo H($rel["author"]); ?></font>

@@ -42,6 +42,11 @@ if (!function_exists('mgmtBadge')) {
             'genre:N' => 'secondary',
             'recommendation:Y' => 'success',
             'recommendation:N' => 'secondary',
+            'top_rec:shown' => 'success',
+            'top_rec:excluded' => 'danger',
+            'top_rec:below_threshold' => 'secondary',
+            'top_rec:opac_off' => 'warning',
+            'top_rec:over_limit' => 'info',
             // Generic yes/no flags (e.g. OPAC visibility)
             'flag:Y' => 'success',
             'flag:N' => 'secondary',

@@ -3,7 +3,7 @@
  * See the file COPYRIGHT.html for more details.
  */
 
-/* Bibliography Management - OPAC homepage widget for Featured Recommendations & Genres */
+/* Bibliography Management - OPAC homepage widget for Top-Rated Recommendations & Genres */
 
 require_once("../classes/BiblioRecommendationService.php");
 require_once("../classes/BiblioGenreService.php");
@@ -16,15 +16,15 @@ require_once("../shared/mgmt_ui.php");
         $recSvc = new BiblioRecommendationService();
         $genreSvc = new BiblioGenreService();
 
-        $featured = $recSvc->isSchemaReady() ? $recSvc->listFeaturedForOpac(4) : array();
+        $topRated = $recSvc->isSchemaReady() ? $recSvc->listTopRatedForOpac(4) : array();
         $genres = $genreSvc->isSchemaReady() ? $genreSvc->listActiveForOpac() : array();
 
-        if (count($featured) === 0 && count($genres) === 0) {
+        if (count($topRated) === 0 && count($genres) === 0) {
             return;
         }
 ?>
 <br>
-<?php if (count($featured) > 0) { ?>
+<?php if (count($topRated) > 0) { ?>
 <table class="primary" style="width: 100%; max-width: 900px;">
   <tr>
     <th align="left" colspan="3">
@@ -37,12 +37,14 @@ require_once("../shared/mgmt_ui.php");
   </tr>
   <?php
     $rowClass = "primary";
-    foreach ($featured as $item) {
-        $badge = !empty($item["badge_label"]) ? $item["badge_label"] : $bmLoc->getText("opacRecDefaultBadge");
+    foreach ($topRated as $idx => $item) {
+        $rank = $idx + 1;
+        $ratingText = number_format((float) $item["avg_rating"], 1) . " / 5";
   ?>
   <tr>
-    <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap; width: 140px;">
-      <?php echo mgmtBadge($badge, "warning"); ?>
+    <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap; width: 150px;">
+      <?php echo mgmtBadge("#" . $rank, "info"); ?>
+      <?php echo mgmtBadge($ratingText, "warning"); ?>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top">
       <a href="../shared/biblio_view.php?bibid=<?php echo HURL($item["bibid"]); ?>&amp;tab=opac">
@@ -51,9 +53,12 @@ require_once("../shared/mgmt_ui.php");
       <?php if (!empty($item["author"])) { ?>
         <br><font class="small"><?php echo H($item["author"]); ?></font>
       <?php } ?>
-      <?php if (!empty($item["staff_note"])) { ?>
-        <div style="margin-top: 3px;"><font class="small"><i><?php echo H($item["staff_note"]); ?></i></font></div>
-      <?php } ?>
+      <div style="margin-top: 2px;">
+        <font class="small"><?php echo $bmLoc->getText("recRatingSummary", array(
+            "rating" => number_format((float) $item["avg_rating"], 2),
+            "count" => (int) $item["review_count"],
+        )); ?></font>
+      </div>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap;">
       <?php if ((int) $item["total_copies"] > 0) { ?>
@@ -67,7 +72,7 @@ require_once("../shared/mgmt_ui.php");
     </td>
   </tr>
   <?php
-        $rowClass = ($rowClass === "primary") ? "alt1" : "primary";
+        $rowClass = mgmtNextRowClass($rowClass);
     }
   ?>
 </table>

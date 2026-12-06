@@ -3,7 +3,7 @@
  * See the file COPYRIGHT.html for more details.
  */
 
-/* Bibliography Management - OPAC page: Curated Recommendations & Browse by Genre */
+/* Bibliography Management - OPAC page: Top-Rated Recommendations & Browse by Genre */
 
 session_cache_limiter(null);
 require_once("../shared/common.php");
@@ -26,7 +26,7 @@ $selectedGenreCode = isset($_GET["genre"]) ? trim((string) $_GET["genre"]) : "";
 $selectedGenre = null;
 $genreBooks = array();
 $genres = array();
-$featured = array();
+$topRated = array();
 
 try {
     if ($genreSvc->isSchemaReady()) {
@@ -40,7 +40,7 @@ try {
         }
     }
     if ($recSvc->isSchemaReady()) {
-        $featured = $recSvc->listFeaturedForOpac(30);
+        $topRated = $recSvc->listTopRatedForOpac();
     }
 } catch (Exception $e) {
     error_log("opac/recommendations: " . $e->getMessage());
@@ -122,7 +122,7 @@ require_once("../shared/header_opac.php");
       </td>
     </tr>
     <?php
-          $rowClass = ($rowClass === "primary") ? "alt1" : "primary";
+          $rowClass = mgmtNextRowClass($rowClass);
       }
     ?>
   </table>
@@ -131,24 +131,30 @@ require_once("../shared/header_opac.php");
 <?php } ?>
 
 <h2><?php echo $bmLoc->getText("opacFeaturedHdr"); ?></h2>
-<?php if (count($featured) === 0) { ?>
-  <p><?php echo $bmLoc->getText("recNone"); ?></p>
+<?php if (count($topRated) === 0) { ?>
+  <p><?php echo $bmLoc->getText("recOpacNone"); ?></p>
 <?php } else { ?>
 <table class="primary" style="width: 100%; max-width: 920px;">
   <tr>
-    <th align="left"><?php echo $bmLoc->getText("recColBadge"); ?></th>
+    <th align="left"><?php echo $bmLoc->getText("recColRank"); ?></th>
+    <th align="left"><?php echo $bmLoc->getText("recColRating"); ?></th>
     <th align="left"><?php echo $bmLoc->getText("recColBook"); ?></th>
     <th align="left"><?php echo $bmLoc->getText("biblioViewGenres"); ?></th>
     <th align="left"><?php echo $bmLoc->getText("recColStatus"); ?></th>
   </tr>
   <?php
     $rowClass = "primary";
-    foreach ($featured as $item) {
-        $badge = !empty($item["badge_label"]) ? $item["badge_label"] : $bmLoc->getText("opacRecDefaultBadge");
+    foreach ($topRated as $idx => $item) {
+        $rank = $idx + 1;
+        $ratingText = number_format((float) $item["avg_rating"], 2) . " / 5";
   ?>
   <tr>
     <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap;">
-      <?php echo mgmtBadge($badge, "warning"); ?>
+      <?php echo mgmtBadge("#" . $rank, "info"); ?>
+    </td>
+    <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap;">
+      <?php echo mgmtBadge($ratingText, "warning"); ?>
+      <br><font class="small"><?php echo H($item["review_count"]); ?> <?php echo $bmLoc->getText("recColReviews"); ?></font>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top">
       <a href="../shared/biblio_view.php?bibid=<?php echo HURL($item["bibid"]); ?>&amp;tab=opac">
@@ -156,9 +162,6 @@ require_once("../shared/header_opac.php");
       </a>
       <?php if (!empty($item["author"])) { ?>
         <br><font class="small"><?php echo H($item["author"]); ?></font>
-      <?php } ?>
-      <?php if (!empty($item["staff_note"])) { ?>
-        <div style="margin-top: 4px;"><font class="small"><i><?php echo nl2br(H($item["staff_note"])); ?></i></font></div>
       <?php } ?>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top">
@@ -170,7 +173,7 @@ require_once("../shared/header_opac.php");
           </a>
         <?php } ?>
       <?php } else { ?>
-        <font class="small">-</font>
+        <font class="small">&ndash;</font>
       <?php } ?>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap;">
@@ -185,7 +188,7 @@ require_once("../shared/header_opac.php");
     </td>
   </tr>
   <?php
-        $rowClass = ($rowClass === "primary") ? "alt1" : "primary";
+        $rowClass = mgmtNextRowClass($rowClass);
     }
   ?>
 </table>
