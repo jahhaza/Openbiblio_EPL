@@ -23,12 +23,12 @@ ID columns are indexed instead.
 | last_change_userid | integer NULL | staff userid, NULL until handled |
 
 ## 2. review
+Members only. Reviewer name comes from the `member` table (JOIN on mbrid).
 | Column | Type | Notes |
 |---|---|---|
 | review_id | integer auto_increment PK | |
 | bibid | integer NOT NULL | indexed |
-| mbrid | integer NULL | NULL = guest |
-| reviewer_name | varchar(100) NOT NULL | |
+| mbrid | integer NOT NULL | indexed, logged-in member |
 | rating | tinyint NOT NULL | 1–5 |
 | review_text | text NULL | NULL = rating only |
 | status | varchar(10) NOT NULL default 'pending' | pending / approved / rejected |
@@ -40,15 +40,14 @@ OPAC rule: show only rows with status = 'approved'.
 
 ## 3. feedback
 One table for Ask a Librarian, Library Experience Rating and Facility Feedback.
+Members only. Sender name and e-mail come from the `member` table (JOIN on mbrid).
 | Column | Type | Notes |
 |---|---|---|
 | feedback_id | integer auto_increment PK | |
 | feedback_type | varchar(20) NOT NULL | question / experience / facility |
-| mbrid | integer NULL | NULL = guest |
-| sender_name | varchar(100) NULL | |
-| sender_email | varchar(128) NULL | needed for questions |
-| rating | tinyint NULL | 1–5, for experience / facility |
-| message | text NULL | |
+| mbrid | integer NOT NULL | indexed, logged-in member |
+| rating | tinyint NULL | 1–5, required for experience / facility |
+| message | text NULL | required for question |
 | status | varchar(10) NOT NULL default 'open' | open / handled |
 | staff_reply | text NULL | |
 | create_dt | datetime NOT NULL | |
@@ -73,3 +72,8 @@ No member or staff IDs are stored.
 logSearch(string $searchText, string $searchType, string $source, int $resultCount): void
 ```
 Called once per search, after results are counted. Must never break the search if logging fails.
+
+## Decisions
+- Feedback: one table with `feedback_type`.
+- Reviews and feedback: members only (`mbrid` NOT NULL, no name/e-mail columns).
+- Book requests: guests allowed (`mbrid` NULL = guest, name/e-mail stored in the row).
