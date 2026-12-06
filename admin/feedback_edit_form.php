@@ -13,6 +13,7 @@ require_once("../shared/logincheck.php");
 require_once("../classes/Localize.php");
 require_once("../classes/admin/FeedbackService.php");
 require_once("../classes/admin/Csrf.php");
+require_once("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, "admin_feedback");
 
 if (!isset($_GET["id"]) || !ctype_digit((string) $_GET["id"])) {
@@ -56,7 +57,10 @@ $staffReply = $previous !== null ? $previous["staff_reply"] : $feedback["staff_r
 
 require_once("../shared/header.php");
 ?>
-<h1><?php echo $loc->getText("feedbackEditTitle", array("id" => $feedbackId)); ?></h1>
+<h1>
+  <?php echo $loc->getText("feedbackEditTitle", array("id" => $feedbackId)); ?>
+  <?php echo mgmtStatusBadge("feedback", $feedback["status"], $loc->getText("feedbackStatus_" . $feedback["status"])); ?>
+</h1>
 
 <?php foreach ($errors as $errorKey) { ?>
   <p><font class="error"><?php echo $loc->getText($errorKey); ?></font></p>

@@ -12,6 +12,7 @@ $nav = "search_analytics";
 require_once("../shared/logincheck.php");
 require_once("../classes/Localize.php");
 require_once("../classes/admin/SearchAnalyticsService.php");
+require_once("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, "admin_search_analytics");
 
 $service = new SearchAnalyticsService();
@@ -73,7 +74,12 @@ require_once("../shared/header.php");
     <td class="primary"><?php echo H($data["totals"]["opac"]); ?></td>
     <td class="primary"><?php echo H($data["totals"]["staff"]); ?></td>
     <td class="primary"><?php echo H($data["totals"]["distinct_terms"]); ?></td>
-    <td class="primary"><?php echo H($data["totals"]["zero_results"]); ?> (<?php echo H(number_format($data["totals"]["zero_rate"], 1)); ?>%)</td>
+    <td class="primary">
+      <?php
+        $zeroText = $data["totals"]["zero_results"] . " (" . number_format($data["totals"]["zero_rate"], 1) . "%)";
+        echo $data["totals"]["zero_results"] > 0 ? mgmtBadge($zeroText, "warning") : H($zeroText);
+      ?>
+    </td>
   </tr>
 </table>
 <br>
@@ -88,15 +94,21 @@ require_once("../shared/header.php");
     <th valign="top"><?php echo $loc->getText("searchAnalyticsColAvgResults"); ?></th>
     <th valign="top"><?php echo $loc->getText("searchAnalyticsColLast"); ?></th>
   </tr>
-  <?php foreach ($data["top_terms"] as $i => $row) { ?>
+  <?php
+    $row_class = "primary";
+    foreach ($data["top_terms"] as $i => $row) {
+  ?>
   <tr>
-    <td class="primary"><?php echo H($i + 1); ?></td>
-    <td class="primary"><?php echo H($row["search_text"]); ?></td>
-    <td class="primary"><?php echo H($row["searches"]); ?></td>
-    <td class="primary"><?php echo H(number_format((float) $row["avg_results"], 1)); ?></td>
-    <td class="primary"><?php echo H(substr($row["last_dt"], 0, 16)); ?></td>
+    <td class="<?php echo H($row_class); ?>"><?php echo H($i + 1); ?></td>
+    <td class="<?php echo H($row_class); ?>"><?php echo H($row["search_text"]); ?></td>
+    <td class="<?php echo H($row_class); ?>"><?php echo H($row["searches"]); ?></td>
+    <td class="<?php echo H($row_class); ?>"><?php echo H(number_format((float) $row["avg_results"], 1)); ?></td>
+    <td class="<?php echo H($row_class); ?>"><?php echo H(substr($row["last_dt"], 0, 16)); ?></td>
   </tr>
-  <?php } ?>
+  <?php
+      $row_class = mgmtNextRowClass($row_class);
+    }
+  ?>
 </table>
 <br>
 
@@ -112,13 +124,19 @@ require_once("../shared/header.php");
     <th valign="top"><?php echo $loc->getText("searchAnalyticsColSearches"); ?></th>
     <th valign="top"><?php echo $loc->getText("searchAnalyticsColLast"); ?></th>
   </tr>
-  <?php foreach ($data["zero_terms"] as $row) { ?>
+  <?php
+    $row_class = "primary";
+    foreach ($data["zero_terms"] as $row) {
+  ?>
   <tr>
-    <td class="primary"><?php echo H($row["search_text"]); ?></td>
-    <td class="primary"><?php echo H($row["searches"]); ?></td>
-    <td class="primary"><?php echo H(substr($row["last_dt"], 0, 16)); ?></td>
+    <td class="<?php echo H($row_class); ?>"><?php echo H($row["search_text"]); ?></td>
+    <td class="<?php echo H($row_class); ?>"><?php echo mgmtBadge($row["searches"], "danger"); ?></td>
+    <td class="<?php echo H($row_class); ?>"><?php echo H(substr($row["last_dt"], 0, 16)); ?></td>
   </tr>
-  <?php } ?>
+  <?php
+      $row_class = mgmtNextRowClass($row_class);
+    }
+  ?>
 </table>
 <?php } ?>
 <br>

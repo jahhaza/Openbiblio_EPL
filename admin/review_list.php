@@ -13,6 +13,7 @@ require_once("../shared/logincheck.php");
 require_once("../classes/Localize.php");
 require_once("../classes/admin/ReviewService.php");
 require_once("../classes/admin/Csrf.php");
+require_once("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, "admin_review");
 
 #****************************************************************************
@@ -47,9 +48,7 @@ require_once("../shared/header.php");
 ?>
 <h1><?php echo $loc->getText("reviewTitle"); ?></h1>
 
-<?php if ($flashMsg != "") { ?>
-  <p><font class="error"><?php echo H($flashMsg); ?></font></p>
-<?php } ?>
+<?php echo mgmtFlash($flashMsg); ?>
 
 <?php if ($loadError) { ?>
   <p><font class="error"><?php echo $loc->getText("reviewErrLoad"); ?></font></p>
@@ -84,20 +83,23 @@ require_once("../shared/header.php");
     <th valign="top"><?php echo $loc->getText("reviewColStatus"); ?></th>
     <th valign="top"><?php echo $loc->getText("reviewColFunction"); ?></th>
   </tr>
-  <?php foreach ($reviews as $review) { ?>
+  <?php
+    $row_class = "primary";
+    foreach ($reviews as $review) {
+  ?>
   <tr>
-    <td valign="top" class="primary"><?php echo H(substr($review["create_dt"], 0, 16)); ?></td>
-    <td valign="top" class="primary">
+    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo H(substr($review["create_dt"], 0, 16)); ?></td>
+    <td valign="top" class="<?php echo H($row_class); ?>">
       <?php if ($review["title"] === null) { ?>
         <?php echo $loc->getText("reviewBookMissing", array("id" => $review["bibid"])); ?>
       <?php } else { ?>
-        <a href="../shared/biblio_view.php?bibid=<?php echo HURL($review["bibid"]); ?>"><?php echo H($review["title"]); ?></a>
+        <a href="../shared/biblio_view.php?bibid=<?php echo HURL($review["bibid"]); ?>" class="<?php echo H($row_class); ?>"><?php echo H($review["title"]); ?></a>
         <?php if ($review["author"] != "") { ?>
           <br><font class="small"><?php echo H($review["author"]); ?></font>
         <?php } ?>
       <?php } ?>
     </td>
-    <td valign="top" class="primary">
+    <td valign="top" class="<?php echo H($row_class); ?>">
       <?php if ($review["last_name"] === null) { ?>
         <?php echo $loc->getText("reviewMemberMissing", array("id" => $review["mbrid"])); ?>
       <?php } else { ?>
@@ -105,21 +107,21 @@ require_once("../shared/header.php");
         <br><font class="small"><?php echo H($review["barcode_nmbr"]); ?></font>
       <?php } ?>
     </td>
-    <td valign="top" class="primary"><?php echo H(str_repeat("*", (int) $review["rating"])); ?> (<?php echo H($review["rating"]); ?>/5)</td>
-    <td valign="top" class="primary">
+    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo H(str_repeat("*", (int) $review["rating"])); ?> (<?php echo H($review["rating"]); ?>/5)</td>
+    <td valign="top" class="<?php echo H($row_class); ?>">
       <?php if ($review["review_text"] === null || $review["review_text"] === "") { ?>
         <font class="small"><?php echo $loc->getText("reviewRatingOnly"); ?></font>
       <?php } else { ?>
         <?php echo nl2br(H($review["review_text"])); ?>
       <?php } ?>
     </td>
-    <td valign="top" class="primary">
-      <?php echo $loc->getText("reviewStatus_" . $review["status"]); ?>
+    <td valign="top" class="<?php echo H($row_class); ?>">
+      <?php echo mgmtStatusBadge("review", $review["status"], $loc->getText("reviewStatus_" . $review["status"])); ?>
       <?php if (!empty($review["last_change_username"])) { ?>
         <br><font class="small"><?php echo $loc->getText("reviewBy"); ?> <?php echo H($review["last_change_username"]); ?></font>
       <?php } ?>
     </td>
-    <td valign="top" class="primary" style="white-space: nowrap;">
+    <td valign="top" class="<?php echo H($row_class); ?>" style="white-space: nowrap;">
       <?php foreach ($service->availableActions($review["status"]) as $action) { ?>
         <form method="POST" action="../admin/review_moderate.php" style="display: inline;">
           <?php echo Csrf::field(); ?>
@@ -131,7 +133,10 @@ require_once("../shared/header.php");
       <?php } ?>
     </td>
   </tr>
-  <?php } ?>
+  <?php
+      $row_class = mgmtNextRowClass($row_class);
+    }
+  ?>
 </table>
 <?php } ?>
 

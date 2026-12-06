@@ -12,6 +12,7 @@ $nav = "feedback";
 require_once("../shared/logincheck.php");
 require_once("../classes/Localize.php");
 require_once("../classes/admin/FeedbackService.php");
+require_once("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, "admin_feedback");
 
 #****************************************************************************
@@ -55,9 +56,7 @@ require_once("../shared/header.php");
 ?>
 <h1><?php echo $loc->getText("feedbackTitle"); ?></h1>
 
-<?php if ($flashMsg != "") { ?>
-  <p><font class="error"><?php echo H($flashMsg); ?></font></p>
-<?php } ?>
+<?php echo mgmtFlash($flashMsg); ?>
 
 <?php if ($loadError) { ?>
   <p><font class="error"><?php echo $loc->getText("feedbackErrLoad"); ?></font></p>
@@ -132,14 +131,17 @@ require_once("../shared/header.php");
     <th valign="top"><?php echo $loc->getText("feedbackColMessage"); ?></th>
     <th valign="top"><?php echo $loc->getText("feedbackColStatus"); ?></th>
   </tr>
-  <?php foreach ($items as $item) { ?>
+  <?php
+    $row_class = "primary";
+    foreach ($items as $item) {
+  ?>
   <tr>
-    <td valign="top" class="primary">
-      <a href="../admin/feedback_edit_form.php?id=<?php echo HURL($item["feedback_id"]); ?>" class="primary"><?php echo $loc->getText("feedbackView"); ?></a>
+    <td valign="top" class="<?php echo H($row_class); ?>">
+      <a href="../admin/feedback_edit_form.php?id=<?php echo HURL($item["feedback_id"]); ?>" class="<?php echo H($row_class); ?>"><?php echo $loc->getText("feedbackView"); ?></a>
     </td>
-    <td valign="top" class="primary"><?php echo H(substr($item["create_dt"], 0, 16)); ?></td>
-    <td valign="top" class="primary"><?php echo $loc->getText("feedbackType_" . $item["feedback_type"]); ?></td>
-    <td valign="top" class="primary">
+    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo H(substr($item["create_dt"], 0, 16)); ?></td>
+    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo mgmtStatusBadge("feedback_type", $item["feedback_type"], $loc->getText("feedbackType_" . $item["feedback_type"])); ?></td>
+    <td valign="top" class="<?php echo H($row_class); ?>">
       <?php if ($item["last_name"] === null) { ?>
         <?php echo $loc->getText("feedbackMemberMissing", array("id" => $item["mbrid"])); ?>
       <?php } else { ?>
@@ -147,18 +149,21 @@ require_once("../shared/header.php");
         <br><font class="small"><?php echo H($item["barcode_nmbr"]); ?></font>
       <?php } ?>
     </td>
-    <td valign="top" class="primary">
+    <td valign="top" class="<?php echo H($row_class); ?>">
       <?php if ($item["rating"] !== null) { ?><?php echo H($item["rating"]); ?>/5<?php } else { ?>&ndash;<?php } ?>
     </td>
-    <td valign="top" class="primary"><?php echo nl2br(H($item["message"])); ?></td>
-    <td valign="top" class="primary">
-      <?php echo $loc->getText("feedbackStatus_" . $item["status"]); ?>
+    <td valign="top" class="<?php echo H($row_class); ?>"><?php echo nl2br(H($item["message"])); ?></td>
+    <td valign="top" class="<?php echo H($row_class); ?>">
+      <?php echo mgmtStatusBadge("feedback", $item["status"], $loc->getText("feedbackStatus_" . $item["status"])); ?>
       <?php if ($item["feedback_type"] === "question" && $item["staff_reply"] !== null) { ?>
         <br><font class="small"><?php echo $loc->getText("feedbackReplied"); ?></font>
       <?php } ?>
     </td>
   </tr>
-  <?php } ?>
+  <?php
+      $row_class = mgmtNextRowClass($row_class);
+    }
+  ?>
 </table>
 <?php } ?>
 

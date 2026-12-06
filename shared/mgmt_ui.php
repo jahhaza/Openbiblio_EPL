@@ -27,6 +27,16 @@ if (!function_exists('mgmtBadge')) {
             'book_request:ordered' => 'warning',
             'book_request:rejected' => 'danger',
             'book_request:fulfilled' => 'success',
+            // Admin Management - Reviews
+            'review:pending' => 'warning',
+            'review:approved' => 'success',
+            'review:rejected' => 'danger',
+            // Admin Management - Feedback
+            'feedback:open' => 'info',
+            'feedback:handled' => 'success',
+            'feedback_type:question' => 'primary',
+            'feedback_type:experience' => 'info',
+            'feedback_type:facility' => 'secondary',
             // Bibliography Management - Genres & Recommendations
             'genre:Y' => 'success',
             'genre:N' => 'secondary',
