@@ -155,5 +155,6 @@ require_once ("../shared/header_opac.php");
 	</table>
 </form>
 <?php echo $msg ?>
+<?php include("../opac/recommendations_widget.php"); ?>
 
 <?php include("../shared/footer.php"); ?>

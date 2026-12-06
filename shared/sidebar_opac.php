@@ -138,6 +138,11 @@ $menu_items = [
             ] : null,
         ]
     ],
+    [
+        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("opacRecNav"),
+        'url' => '../opac/recommendations.php',
+        'icon' => 'fas fa-star'
+    ],
     $nav == "pwdforget" ? [
         'title' => $navLoc->getText("PwdNewSet"),
         'url' => '../opac/mbr_pwd_reset_form.php?mbrid='.HURL($sess_mbrid),

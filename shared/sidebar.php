@@ -262,6 +262,46 @@ $menu_items = [
                 'url' => '../catalog/upload_usmarc_form.php',
                 'icon' => 'fas fa-circle'
             ],
+            // Bibliography Management - Genre Management & Recommendations
+            [
+                'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("genreNav"),
+                'url' => '../catalog/genre_list.php',
+                'icon' => 'fas fa-circle',
+                'children' => [
+                    $tab == 'cataloging' && $nav == 'genres' && basename($_SERVER['PHP_SELF']) == 'genre_new_form.php' ? [
+                        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("genreNewNav"),
+                        'url' => '../catalog/genre_new_form.php?reset=Y',
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                    $tab == 'cataloging' && $nav == 'genres' && basename($_SERVER['PHP_SELF']) == 'genre_edit_form.php' && !empty($_GET['id']) ? [
+                        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("genreEditNav"),
+                        'url' => '../catalog/genre_edit_form.php?id=' . HURL($_GET['id']),
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                    $tab == 'cataloging' && $nav == 'genres' && basename($_SERVER['PHP_SELF']) == 'genre_books.php' && !empty($_GET['id']) ? [
+                        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("genreBooksNav"),
+                        'url' => '../catalog/genre_books.php?id=' . HURL($_GET['id']),
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                ]
+            ],
+            [
+                'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("recNav"),
+                'url' => '../catalog/recommendation_list.php',
+                'icon' => 'fas fa-circle',
+                'children' => [
+                    $tab == 'cataloging' && $nav == 'recommendations' && basename($_SERVER['PHP_SELF']) == 'recommendation_new_form.php' ? [
+                        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("recNewNav"),
+                        'url' => '../catalog/recommendation_new_form.php?reset=Y',
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                    $tab == 'cataloging' && $nav == 'recommendations' && basename($_SERVER['PHP_SELF']) == 'recommendation_edit_form.php' && !empty($_GET['id']) ? [
+                        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("recEditNav"),
+                        'url' => '../catalog/recommendation_edit_form.php?id=' . HURL($_GET['id']),
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                ]
+            ],
         ]
     ],
     [
