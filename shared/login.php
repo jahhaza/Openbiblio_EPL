@@ -15,114 +15,95 @@ $loc = new Localize(OBIB_LOCALE, "shared");
 #****************************************************************************
 #*  Checking for post vars.  Go back to form if none found.
 #****************************************************************************
-$pageErrors = array();
-
 if (count($_POST) == 0) {
     header("Location: ../shared/loginform.php");
     exit();
 }
 
 #****************************************************************************
-#*  Username edits
+#*  Helpers
 #****************************************************************************
-$username = $_POST["username"];
-if ($username == "") {
-    $error_found = true;
-    $pageErrors["username"] = $loc->getText("loginUserNameReqErr");
-}
-
-#****************************************************************************
-#*  Password edits
-#****************************************************************************
-$error_found = false;
-$pwd = $_POST["pwd"];
-if (str_replace(' ','',$pwd) == "") {
-    $error_found = true;
-    $pageErrors["pwd"] = $loc->getText("loginPwdReqErr");
-} else {
-    $staffQ = new StaffQuery();
-    $staffQ->connect_e();
-    if ($staffQ->errorOccurred()) {
-        displayErrorPage($staffQ);
-    }
-    $PwdHashChange = 0;
-    $pwdmd5 = $staffQ->verifySignonMd5($username, $pwd); // Necessary as long as md5 passwords are still available
-    if ($pwdmd5->num_rows == 1) {
-        $PwdHashChange = 1;
-    } else {
-        $pwdHash = $staffQ->verifySignonPwdHash($username);    
-    }
-    if ($staffQ->errorOccurred()) {
-        displayErrorPage($staffQ);
-    }
-    $staff = $staffQ->fetchStaff();
-    if ($staff == NULL) {
-        $error_found = true;
-        $pageErrors["username"] = $loc->getText("loginUserNameReqErr");
-        
-    } else {
-        #****************************************************************************
-        # Password timeout query
-        #****************************************************************************
-        $PwdTimeout = new DateTimeImmutable($staff->getPwdTimeout());
-        $PwdTimeon = $PwdTimeout->add(new DateInterval('PT' . OBIB_PWD_TIMEOUT . 'M'));
-        $timeCurrent = new DateTime("now");
-        if ($PwdTimeon == $timeCurrent || $PwdTimeon < $timeCurrent) {
-            if (isset($pwdHash->num_rows) == 1) {
-                $validatepassword = '';
-                $validatepassword = password_verify($pwd, $staff->_pwd);
-                if($validatepassword != 1) {
-                    $staff = false;
-                }
-            }   
-            if ($PwdHashChange === 1) {
-                $PwdHashNew = $staffQ->Change_Md5_Pwd($staff, $pwd);  //Update md5-Pwd to Pwd-Hash
-                if($PwdHashNew != 1) {
-                    $staff = false;
-                }
-            }
-
-            if ($staff == false) { 
-                # invalid password.  Add one to login attempts.
-                $error_found = true;
-                $pageErrors["pwd"] = $loc->getText("loginPwdInvErr");
-                if (!isset($_SESSION["loginAttempts"]) || ($_SESSION["loginAttempts"] == "")) {
-                    $sess_login_attempts = 1;
-                } else {
-                    $sess_login_attempts = $_SESSION["loginAttempts"] + 1;
-                }
-                $_SESSION["loginAttempts"] = $sess_login_attempts;   
-                # Suspend userid if there are too many login attempts
-                if ($sess_login_attempts >= OBIB_LOGIN_ATTEMPTS ) {
-                    $staffQ->LoginTimeoutStaff($username);
-                    $staffQ->close();
-                    $_SESSION["loginAttempts"] = 0;
-                    $_SESSION["loginPage"] = $tab;
-                    header("Location: timeout.php");
-                    exit();
-                }
-            }
-        } else {
-        #****************************************************************************
-        #*  Redirect of a message if timeout due to too frequent incorrect login
-        #****************************************************************************
-            $_SESSION["loginPage"] = $tab;
-            header("Location: ../shared/timeout.php");
-            exit();
-        }
-        $staffQ->close();
-    }
-}
-
-#****************************************************************************
-#*  Redirect back to form if error occured
-#****************************************************************************
-if ($error_found == true) {
-    $_SESSION["postVars"] = $_POST;
+function loginBackToForm($pageErrors)
+{
+    $_SESSION["postVars"] = array("username" => isset($_POST["username"]) ? $_POST["username"] : "");
     $_SESSION["pageErrors"] = $pageErrors;
     header("Location: ../shared/loginform.php");
     exit();
 }
+
+function loginRegisterFailedAttempt($staffQ, $username, $tab)
+{
+    $attempts = empty($_SESSION["loginAttempts"]) ? 1 : intval($_SESSION["loginAttempts"]) + 1;
+    $_SESSION["loginAttempts"] = $attempts;
+    # Suspend userid for OBIB_PWD_TIMEOUT minutes if there are too many login attempts
+    if ($attempts >= OBIB_LOGIN_ATTEMPTS) {
+        $staffQ->LoginTimeoutStaff($username);
+        $staffQ->close();
+        $_SESSION["loginAttempts"] = 0;
+        $_SESSION["loginPage"] = $tab;
+        header("Location: ../shared/timeout.php");
+        exit();
+    }
+}
+
+function loginIsTimedOut($staff)
+{
+    $timeoutEnd = new DateTimeImmutable($staff->getPwdTimeout());
+    $timeoutEnd = $timeoutEnd->add(new DateInterval('PT' . OBIB_PWD_TIMEOUT . 'M'));
+    return $timeoutEnd > new DateTimeImmutable("now");
+}
+
+#****************************************************************************
+#*  Required fields
+#****************************************************************************
+$pageErrors = array();
+$username = isset($_POST["username"]) ? trim($_POST["username"]) : "";
+$pwd = isset($_POST["pwd"]) ? $_POST["pwd"] : "";
+
+if ($username == "") {
+    $pageErrors["username"] = $loc->getText("loginUserNameReqErr");
+}
+if (str_replace(' ', '', $pwd) == "") {
+    $pageErrors["pwd"] = $loc->getText("loginPwdReqErr");
+}
+if (count($pageErrors) > 0) {
+    loginBackToForm($pageErrors);
+}
+
+#****************************************************************************
+#*  Look up staff member and verify password
+#****************************************************************************
+$staffQ = new StaffQuery();
+$staffQ->connect_e();
+if ($staffQ->errorOccurred()) {
+    displayErrorPage($staffQ);
+}
+$staff = $staffQ->getByUsername($username);
+if ($staffQ->errorOccurred()) {
+    displayErrorPage($staffQ);
+}
+if ($staff == false) {
+    $staffQ->close();
+    loginBackToForm(array("username" => $loc->getText("loginUserNameReqErr")));
+}
+
+#****************************************************************************
+#*  Redirect to a message if timeout due to too frequent incorrect login
+#****************************************************************************
+if (loginIsTimedOut($staff)) {
+    $staffQ->close();
+    $_SESSION["loginPage"] = $tab;
+    header("Location: ../shared/timeout.php");
+    exit();
+}
+
+if (!$staffQ->verifyPassword($staff, $pwd)) {
+    # invalid password.  Add one to login attempts.
+    loginRegisterFailedAttempt($staffQ, $username, $tab);
+    $staffQ->close();
+    loginBackToForm(array("pwd" => $loc->getText("loginPwdInvErr")));
+}
+$staffQ->close();
 
 #****************************************************************************
 #*  Redirect to suspended message if suspended
@@ -133,9 +114,13 @@ if ($staff->isSuspended()) {
 }
 
 #**************************************************************************
+#*  Prevent session fixation: new session id after successful signon
+#**************************************************************************
+session_regenerate_id(true);
+
+#**************************************************************************
 #*  Insert new session row with random token
 #**************************************************************************
-
 $sessionQ = new SessionQuery();
 $sessionQ->connect_e();
 if ($sessionQ->errorOccurred()) {
@@ -167,8 +152,7 @@ $_SESSION["hasCircMbrAuth"] = $staff->hasCircMbrAuth();
 $_SESSION["hasCatalogAuth"] = $staff->hasCatalogAuth();
 $_SESSION["hasReportsAuth"] = $staff->hasReportsAuth();
 
-
-if (! isset($_SESSION["returnPage"]) || ($_SESSION["returnPage"] == "")) {
+if (!isset($_SESSION["returnPage"]) || ($_SESSION["returnPage"] == "")) {
     $_SESSION["returnPage"] = '../home/index.php';
 }
 

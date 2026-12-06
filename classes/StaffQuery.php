@@ -31,34 +31,52 @@ class StaffQuery extends Query {
     return $this->_query($sql, "Error accessing staff member information.");
   }
   /****************************************************************************
-   * Executes a query to verify a signon username and password
+   * Looks up a staff member for signon.
    * @param string $username username of staff member to select
-   * @param string $pwd password of staff member to select
-   * @return boolean returns false, if error occurs
+   * @return Staff|false staff member, or false if not found / error
    * @access public
    ****************************************************************************
    */
-  function verifySignonMd5($username, $pwd) {
-    $sql = $this->mkSQL("select * from staff "
-                        . "where username = lower(%Q) "
-                        . " and pwd = md5(lower(%Q)) ",
-                        $username, $pwd);
-    return $this->_query($sql, "Error verifying username and password.");
-  }
-  
-  /****************************************************************************
-   * Executes a query to verify a signon username
-   * Password was deleted because cannot be verified with password_hash
-   * @param string $username username of staff member to select
-   * @return boolean returns false, if error occurs
-   * @access public
-   ****************************************************************************
-   */
-  function verifySignonPwdHash($username) {
+  function getByUsername($username) {
     $sql = $this->mkSQL("select * from staff "
                         . "where username = lower(%Q) ",
                         $username);
-    return $this->_query($sql, "Error verifying username.");
+    if (!$this->_query($sql, "Error verifying username.")) {
+      return false;
+    }
+    return $this->fetchStaff();
+  }
+
+  /****************************************************************************
+   * Verifies a signon password against the stored password of a staff member.
+   * Supports password_hash() hashes and legacy md5(lower(pwd)) hashes, which
+   * are upgraded to password_hash() on successful signon.
+   * @param Staff $staff staff member as returned by getByUsername()
+   * @param string $pwd password entered by the user
+   * @return boolean true if the password is correct
+   * @access public
+   ****************************************************************************
+   */
+  function verifyPassword($staff, $pwd) {
+    $stored = (string)$staff->getPwd();
+    if ($stored === '') {
+      return false;
+    }
+    if (strlen($stored) == 32 && ctype_xdigit($stored)) {
+      // Legacy md5 password - necessary as long as md5 passwords are still available
+      $lower = function_exists('mb_strtolower') ? mb_strtolower($pwd, 'UTF-8') : strtolower($pwd);
+      if (!hash_equals(strtolower($stored), md5($lower))) {
+        return false;
+      }
+      return (bool)$this->Change_Md5_Pwd($staff, $pwd);
+    }
+    if (!password_verify($pwd, $stored)) {
+      return false;
+    }
+    if (password_needs_rehash($stored, PASSWORD_DEFAULT)) {
+      $this->Change_Md5_Pwd($staff, $pwd);
+    }
+    return true;
   }
 
   /****************************************************************************
