@@ -530,6 +530,19 @@ $menu_items = [
                     ] : null,
                 ]
             ],
+            // Admin Management - Book Request Management
+            [
+                'title' => (new Localize(OBIB_LOCALE, "admin_book_request"))->getText("bookRequestNav"),
+                'url' => '../admin/book_request_list.php',
+                'icon' => 'fas fa-circle',
+                'children' => [
+                    $tab == 'admin' && $nav == 'book_requests' && !empty($_GET['id']) ? [
+                        'title' => (new Localize(OBIB_LOCALE, "admin_book_request"))->getText("bookRequestView"),
+                        'url' => '../admin/book_request_edit_form.php?id='.HURL($_GET['id']),
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                ]
+            ],
         ]
     ],
     [
