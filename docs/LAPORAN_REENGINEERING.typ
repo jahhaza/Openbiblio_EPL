@@ -103,7 +103,7 @@
     align: (center, left, left),
     [*No*], [*Nama / NRP*], [*Tanggung Jawab*],
     [1], [Maleka Ghaniya — `[Isi NRP]`], [Bagian A: Bibliography Management],
-    [2], [`[Nama Anggota 2]` — `[Isi NRP]`], [Bagian B: Admin Management],
+    [2], [Fathiya — `[Isi NRP]`], [Bagian B: Admin Management],
     [3], [`[Nama Anggota 3]` — `[Isi NRP]`], [Bagian C: Admin Authentication],
   )
 
@@ -202,6 +202,25 @@ Hasil analisis kode sumber dan skema basis data legacy menemukan beberapa permas
    - Fungsi pembuatan token dan URL reset kata sandi (`random_string()` dan `createURLPwdCode()`) terduplikasi identik (*copy-paste*) antara `classes/Staff.php` dan `classes/Member.php`, termasuk pemanggilan fungsi usang `mcrypt_create_iv`.
    - Alur reset kata sandi staf (`admin/staff_pwd_*`) dan anggota (`circ/mbr_pwd_reset*`, `opac/mbr_pwd_*`) memiliki logika yang nyaris kembar namun terpisah.
 
+== Temuan pada Modul Katalog dan Bibliografi (Bagian A)
+Halaman katalogisasi legacy (`catalog/biblio_new.php`, `biblio_edit.php`, `biblio_del.php`) dan detail bibliografi (`shared/biblio_view.php`) bekerja langsung di atas pola prosedural dengan `BiblioQuery` dan skema tabel `MyISAM` yang belum ternormalisasi untuk kebutuhan genre maupun rekomendasi:
+
+#figure(
+  table(
+    columns: (auto, 1.5fr, 1.4fr),
+    inset: 6pt,
+    stroke: 0.5pt + luma(160),
+    fill: (_, y) => if y == 0 { luma(235) } else { none },
+    [*No*], [*Temuan*], [*Bukti di Kode Legacy*],
+    [1], [Klasifikasi genre/subjek hanya berupa 5 kolom teks bebas tanpa tabel master sehingga rentan inkonsistensi penulisan.], [`install/0.8.1/sql/biblio.sql` (`topic1`–`topic5`).],
+    [2], [Belum ada rekomendasi buku berbasis penilaian pembaca maupun buku serupa per genre pada katalog publik.], [`opac/index.php` dan `shared/biblio_view.php`.],
+    [3], [Penghapusan data bibliografi dilakukan melalui `GET` tanpa token CSRF.], [`catalog/biblio_del.php` menggunakan `$_GET["bibid"]`.],
+    [4], [Query katalog masih merakit string dengan `mkSQL()` dan bergantung pada `errorOccurred()` yang selalu bernilai `false`.], [`classes/BiblioQuery.php` mewarisi `classes/Query.php`.],
+    [5], [Bug warisan PHP 4 berupa *short open tag* `<?` menyembunyikan tautan aksi staf saat `short_open_tag = Off` pada PHP 8.2.], [`shared/biblio_view.php` baris 318 (penutup blok gambar `902a`).],
+  ),
+  caption: [Temuan *Reverse Engineering* pada Modul Katalog dan Bibliografi Legacy],
+)
+
 == Temuan pada Modul Admin (Bagian B)
 Selain belum adanya modul untuk mengelola permintaan buku, memoderasi ulasan, memantau umpan balik, dan menganalisis pencarian, halaman admin legacy (misalnya `admin/collections_*.php` dan `admin/staff_*.php`) mengikuti pola *page script*: satu file PHP sekaligus menangani input, aturan bisnis, akses basis data, dan tampilan HTML. Pola ini membawa beberapa masalah yang dijadikan dasar perancangan modul Admin Management:
 
@@ -262,6 +281,45 @@ Karena tabel legacy OpenBiblio (`biblio`, `member`, `staff`) menggunakan engine 
   caption: [Perancangan Arsitektur dan Skema Relasi Basis Data],
 )
 
+== Keputusan Desain Bagian A
+Struktur basis data Bagian A disepakati terlebih dahulu melalui `docs/BIBLIOGRAPHY_DATA_CONTRACT.md` agar sejalan dengan modul Admin Management (Bagian B) dan katalog publik (OPAC). Keputusan desain utama pada Bagian A:
+
+#figure(
+  table(
+    columns: (1.3fr, 1fr, 1.6fr),
+    inset: 6pt,
+    stroke: 0.5pt + luma(160),
+    fill: (_, y) => if y == 0 { luma(235) } else { none },
+    [*Keputusan*], [*Alternatif*], [*Alasan*],
+    [Relasi *many-to-many* (`genre` + `biblio_genre`) dengan indeks eksplisit], [Satu kolom `genre_id` di tabel `biblio`], [Satu buku dapat memiliki banyak genre; tabel `biblio` legacy memakai `MyISAM` sehingga integritas dijaga lewat indeks dan pembersihan di `BiblioQuery::delete()`.],
+    [Flag defensif `Biblio::isGenreIdsModified()`], [Selalu menimpa `biblio_genre` di setiap `BiblioQuery::update()`], [Mencegah halaman legacy lain (mis. editor MARC) menghapus genre yang sudah tersimpan saat melakukan update bibliografi.],
+    [Rekomendasi OPAC otomatis dari ulasan `approved` pada tabel `review` (Bagian B)], [Kurasi manual sepenuhnya oleh pustakawan], [Menciptakan integrasi langsung Bagian B -> Bagian A: persetujuan ulasan di *Review Moderation* langsung memperbarui peringkat OPAC.],
+    [Tabel `recommendation_settings` + *override* `biblio_recommendation.active_flg = 'N'`], [Ambang rating *hardcoded* di kode PHP], [Pustakawan tetap memiliki kendali penuh atas `min_rating`, `min_reviews`, `max_items`, serta aksi *Exclude/Restore* per buku.],
+    [Pengecekan `BiblioDb::tableExists()` / `isSchemaReady()`], [Langsung menjalankan query tanpa pengecekan], [Halaman legacy (`biblio_fields.php`, `biblio_view.php`, `opac/index.php`) tetap berjalan aman bila migrasi SQL belum diterapkan.],
+    [Dukungan `host:port` di `BiblioDb` dan file *locale* terpisah `bibliography_management.php`], [Mengubah `Query.php` dan `locale/*/cataloging.php`], [Kompatibel dengan port non-standar (mis. `127.0.0.1:3307`) sekaligus menghindari konflik *merge* dengan anggota tim lain.],
+    [Helper UI bersama `shared/mgmt_ui.php`], [Styling HTML terpisah tiap halaman], [Menyeragamkan *AdminLTE badge*, *filter bar*, *flash message*, dan *striped table* di seluruh halaman Bagian A dan B.],
+  ),
+  caption: [Keputusan Desain Modul Bibliography Management],
+)
+
+== Arsitektur Berlapis Bagian A
+Modul Bagian A memisahkan tanggung jawab menjadi empat lapisan utama sembari tetap terhubung secara defensif dengan `Biblio` dan `BiblioQuery` legacy:
+
+#figure(
+  table(
+    columns: (1fr, 1.6fr, 1.3fr),
+    inset: 6pt,
+    stroke: 0.5pt + luma(160),
+    fill: (_, y) => if y == 0 { luma(235) } else { none },
+    [*Lapisan*], [*Tanggung Jawab*], [*Tidak Boleh Berisi*],
+    [Halaman (`catalog/*.php`, `opac/*.php`)], [Membaca input, `logincheck.php` (staf), cek `BiblioCsrf`, memanggil *Service*, *Post/Redirect/Get*, render HTML], [SQL, aturan bisnis],
+    [*Service* (`BiblioGenreService`, `BiblioRecommendationService`)], [Validasi nama/slug, *slugify*, aturan ambang batas dan klasifikasi status Top-Rated], [SQL, HTML],
+    [*Repository* (`BiblioGenreRepository`, `BiblioRecommendationRepository`)], [Query *prepared statements* ke `genre`, `biblio_genre`, `recommendation_settings`, `biblio_recommendation`, `review`, `biblio`], [Aturan bisnis, HTML],
+    [`BiblioDb`, `BiblioCsrf`, `shared/mgmt_ui.php`], [Koneksi `mysqli` (`host:port`), `tableExists()`, token CSRF `hash_equals()`, komponen UI seragam], [Logika fitur],
+  ),
+  caption: [Pembagian Tanggung Jawab Lapisan pada Bagian A],
+)
+
 == Keputusan Desain Bagian B
 Sebelum implementasi, struktur seluruh tabel Bagian B disepakati terlebih dahulu dalam `docs/ADMIN_DATA_CONTRACT.md`, karena tabel-tabel tersebut diisi dari sisi OPAC/pencarian dan dibaca dari sisi admin. Keputusan utama yang diambil:
 
@@ -316,15 +374,100 @@ Setiap fitur Bagian B mengikuti lapisan yang sama. Halaman hanya menangani input
 = Implementasi Hasil Re-engineering
 
 == Bagian A: Bibliography Management
-=== Genre Management
-Fitur ini menambahkan pengelolaan master genre secara penuh di tab *Cataloging* (`catalog/genre_list.php`, `genre_new_form.php`, `genre_edit_form.php`, `genre_del_confirm.php`, `genre_books.php`) yang didukung `BiblioGenreRepository` dan `BiblioGenreService`. Integrasi ke data bibliografi dilakukan dengan memperluas `classes/Biblio.php` (`getGenreIds()`, `setGenreIds()`) dan `classes/BiblioQuery.php` (muat otomatis saat `doQuery`, sinkronisasi saat `insert`/`update`, serta pembersihan relasi saat `delete`), serta menampilkan pilihan multi-checkbox genre di `catalog/biblio_fields.php`.
-
-=== Top-Rated Recommendation Management & OPAC
-Rekomendasi buku pada OPAC dibangkitkan secara otomatis dari rata-rata rating tertinggi ulasan berstatus `approved` pada tabel `review`. Pustakawan dapat mengatur ambang batas (`min_rating`, `min_reviews`, `max_items`) serta melakukan *Exclude* atau *Restore* buku tertentu melalui `catalog/recommendation_list.php`. Pada sisi pengunjung, hasil rekomendasi dan penjelajahan per genre ditampilkan melalui widget beranda (`opac/recommendations_widget.php`), halaman `opac/recommendations.php`, serta bagian *Top Rated* dan *Similar Books by Genre* pada `shared/biblio_view.php`.
+Dua fitur utama (*Genre Management* dan *Recommendation Management*) diimplementasikan pada area `catalog/`, `classes/Biblio*`, dan `opac/` dengan arsitektur berlapis pada BAB 3. Komponen yang dibuat dan dimodifikasi:
 
 #figure(
-  placeholder-box("Screenshot Halaman Genre Management & Top-Rated Recommendation Management"),
-  caption: [Implementasi Bagian A pada Sisi Staf dan OPAC],
+  table(
+    columns: (1fr, 2fr),
+    inset: 6pt,
+    stroke: 0.5pt + luma(160),
+    fill: (_, y) => if y == 0 { luma(235) } else { none },
+    [*Komponen*], [*File*],
+    [Infrastruktur & UI bersama], [`classes/BiblioDb.php`, `classes/BiblioCsrf.php`, `shared/mgmt_ui.php`],
+    [Genre Management], [`classes/BiblioGenreRepository.php`, `BiblioGenreService.php`; `catalog/genre_list.php`, `genre_books.php`, `genre_new_form.php`, `genre_new.php`, `genre_edit_form.php`, `genre_edit.php`, `genre_del_confirm.php`, `genre_del.php`],
+    [Integrasi Bibliografi], [`classes/Biblio.php`, `classes/BiblioQuery.php`; `catalog/biblio_fields.php`, `biblio_new.php`, `biblio_edit.php`, `biblio_post_conversion.php`],
+    [Recommendation Management], [`classes/BiblioRecommendationRepository.php`, `BiblioRecommendationService.php`; `catalog/recommendation_list.php`, `recommendation_settings_save.php`, `recommendation_toggle.php`],
+    [OPAC & Detail Buku], [`opac/recommendations.php`, `opac/recommendations_widget.php`, `opac/index.php`, `shared/biblio_view.php`],
+    [Skema & Migrasi SQL], [`install/0.8.1/sql/` (`genre.sql`, `biblio_genre.sql`, `biblio_recommendation.sql`, `recommendation_settings.sql`); `install/bibliography_management/001`–`005_*.sql`],
+    [Teks & Navigasi], [`locale/{en,de}/bibliography_management.php`, `shared/sidebar.php`, `shared/sidebar_opac.php`],
+  ),
+  caption: [Komponen Implementasi Bagian A],
+)
+
+=== Genre Management (`catalog/`, `classes/Biblio*`)
+Halaman `catalog/genre_list.php` menyajikan daftar master genre lengkap dengan filter status (`All`, `Active`, `Inactive`), urutan tampil (`sort_order`), jumlah bibliografi tertaut (`catalog/genre_books.php`), serta aksi tambah, ubah, dan hapus (`POST` + CSRF). `BiblioGenreService` menjamin keunikan nama dan *slug* `code` (otomatis dibuat oleh `slugify()` bila dikosongkan).
+
+Pada sisi katalogisasi, `classes/Biblio.php` diperluas dengan properti `genreIds` beserta flag `isGenreIdsModified()`, sedangkan `classes/BiblioQuery.php` memuat genre saat `doQuery()`, menyinkronkan tabel `biblio_genre` pada `insert()`/`update()`, dan membersihkan relasi saat `delete()`. Form tambah/edit/salin buku (`catalog/biblio_fields.php`) menampilkan pilihan multi-checkbox genre aktif (plus genre tidak aktif yang sudah melekat pada buku agar data lama tidak hilang saat disunting).
+
+=== Recommendation Management (`catalog/`, `opac/`)
+Rekomendasi pada OPAC dibangkitkan otomatis dari ulasan berstatus `approved` pada tabel `review` (`ORDER BY avg_rating DESC, review_count DESC, title ASC`). Melalui `catalog/recommendation_list.php`, pustakawan mengelola ambang batas (`min_rating` 1.0–5.0, `min_reviews` 1–100, `max_items` 1–50) pada tabel `recommendation_settings` serta melakukan aksi *Exclude* / *Restore* per buku.
+
+#figure(
+  table(
+    columns: (1fr, 2fr),
+    inset: 6pt,
+    stroke: 0.5pt + luma(160),
+    fill: (_, y) => if y == 0 { luma(235) } else { none },
+    [*Status Kelayakan*], [*Kriteria Evaluasi (`BiblioRecommendationService::listRatedForAdmin`)*],
+    [`excluded`], [Buku dikecualikan staf (`biblio_recommendation.active_flg = 'N'`).],
+    [`opac_off`], [Flag `biblio.opac_flg` bernilai `'N'` (disembunyikan dari OPAC).],
+    [`below_threshold`], [Rata-rata rating `< min_rating` atau jumlah ulasan `< min_reviews`.],
+    [`over_limit`], [Memenuhi ambang batas tetapi urutannya melebihi `max_items`.],
+    [`shown`], [Lolos seluruh syarat dan tampil di OPAC dengan peringkat `#1`..`#N`.],
+  ),
+  caption: [Aturan Klasifikasi Status Top-Rated Recommendations],
+)
+
+Pada sisi publik (`opac/`), rekomendasi ditampilkan di widget beranda (`opac/recommendations_widget.php` pada `opac/index.php`), halaman lengkap `opac/recommendations.php` (dilengkapi penjelajahan *Browse by Genre* dan ketersediaan eksemplar), serta banner *Top Rated* dan tabel **Similar Books by Genre** pada `shared/biblio_view.php?bibid=...&tab=opac`.
+
+=== Perbandingan Kode Sebelum dan Sesudah (Bagian A)
+*Sebelum*: `catalog/biblio_del.php` (legacy — lewat `GET`, tanpa proteksi CSRF)
+```php
+$bibid = $_GET["bibid"];
+$biblioQ = new BiblioQuery();
+$biblioQ->connect_e();
+if (!$biblioQ->delete($bibid)) {
+  displayErrorPage($biblioQ);
+}
+```
+
+*Sesudah*: `catalog/genre_del.php` (Bagian A — `POST` + CSRF + *Service* + *PRG*)
+```php
+if ($_SERVER["REQUEST_METHOD"] !== "POST"
+    || !isset($_POST["id"]) || !ctype_digit((string) $_POST["id"])) {
+    header("Location: ../catalog/genre_list.php");
+    exit();
+}
+if (!BiblioCsrf::isValid(isset($_POST[BiblioCsrf::FIELD_NAME]) ? $_POST[BiblioCsrf::FIELD_NAME] : "")) {
+    $_SESSION["genre_msg"] = $loc->getText("genreErrCsrf");
+    header("Location: ../catalog/genre_list.php");
+    exit();
+}
+$errors = (new BiblioGenreService())->deleteGenre((int) $_POST["id"]);
+```
+
+Query agregasi rating tertinggi pada `classes/BiblioRecommendationRepository.php` menggunakan *prepared statement* melalui `BiblioDb`:
+```php
+$rows = BiblioDb::fetchAll(
+    "SELECT b.bibid, b.title, b.author,"
+    . " ROUND(AVG(rv.rating), 2) AS avg_rating, COUNT(DISTINCT rv.review_id) AS review_count"
+    . " FROM review rv JOIN biblio b ON b.bibid = rv.bibid"
+    . " LEFT JOIN biblio_recommendation ex ON ex.bibid = b.bibid AND ex.active_flg = 'N'"
+    . " WHERE rv.status = 'approved' AND b.opac_flg = 'Y' AND ex.recommendation_id IS NULL"
+    . " GROUP BY b.bibid HAVING AVG(rv.rating) >= ? AND COUNT(DISTINCT rv.review_id) >= ?"
+    . " ORDER BY avg_rating DESC, review_count DESC, b.title ASC LIMIT ?",
+    array($minRatingStr, (int) $minReviews, (int) $limit)
+);
+```
+
+#figure(
+  placeholder-box("Screenshot Halaman Genre Management & Integrasi Form Bibliografi"),
+  caption: [Implementasi Genre Management pada Sisi Katalogisasi],
+)
+
+#figure(
+  placeholder-box("Screenshot Top-Rated Recommendation Management, OPAC Showcase, & Similar Books by Genre"),
+  caption: [Implementasi Recommendation Management pada Sisi Staf dan OPAC],
 )
 
 == Bagian B: Admin Management
@@ -487,26 +630,37 @@ Seluruh branch tim (`feature/bibliography-management`, `feature/admin-management
 // ============================================================================
 = Pengujian dan Evaluasi
 
-== Pengujian Fungsional (*Black-Box Testing*)
-Pengujian dilakukan terhadap seluruh alur utama, validasi negatif, serta integrasi lintas modul pada lingkungan lokal (`PHP 8.2` + `MariaDB 10.4`).
+== Pengujian Fungsional Bagian A dan Bagian C
+Pengujian dilakukan terhadap seluruh alur utama, validasi negatif, serta integrasi lintas modul pada lingkungan lokal (`PHP 8.2` + `MariaDB 10.4`) menggunakan data contoh `install/bibliography_management/003` & `005`.
 
 #figure(
   table(
-    columns: (auto, 1fr, 1.4fr, 1.2fr, auto),
+    columns: (auto, 1fr, 1.4fr, 1.4fr, auto),
     inset: 5.5pt,
     stroke: 0.5pt + luma(160),
     fill: (_, y) => if y == 0 { luma(235) } else { none },
     [*ID*], [*Fitur*], [*Skenario Uji*], [*Hasil yang Diharapkan*], [*Status*],
-    [TC-01], [Genre CRUD], [Tambah genre tanpa mengisi slug `code`], [Slug otomatis terbentuk & tampil di daftar], [PASS],
-    [TC-02], [Biblio–Genre], [Ubah pilihan genre di `biblio_edit.php`], [Relasi `biblio_genre` tersimpan & tampil di `biblio_view.php`], [PASS],
-    [TC-03], [Top-Rated Config], [Ubah `min_rating` menjadi `4.5` & simpan], [Buku rating `< 4.5` berstatus *Below Threshold* & hilang dari OPAC], [PASS],
-    [TC-04], [Exclude / Restore], [Klik *Exclude* pada buku rating tertinggi], [Buku tidak tampil di OPAC; kembali tampil saat *Restore*], [PASS],
-    [TC-05], [Integrasi B -> A], [*Approve* ulasan *pending* di Review Moderation], [Buku otomatis muncul / naik peringkat di OPAC Top-Rated], [PASS],
-    [TC-06], [Staff Login], [Submit login dengan username kosong], [Pesan error username wajib diisi tampil (bug lama teratasi)], [PASS],
-    [TC-07], [Unified Pwd Reset], [Reset password staf & anggota dengan input tidak cocok], [Validasi menolak dan menampilkan pesan error seragam], [PASS],
+    [TC-A01], [Genre List], [Buka `catalog/genre_list.php`], [7 sample genre tampil dengan filter `All`/`Active`/`Inactive` & badge status], [PASS],
+    [TC-A02], [Genre CRUD], [Tambah genre tanpa mengisi slug `code`], [Slug otomatis terbentuk (`slugify`), tersimpan, dan muncul pesan *flash*], [PASS],
+    [TC-A03], [Genre Validasi], [Tambah genre dengan nama atau kode duplikat], [Ditolak dengan pesan error; input form tetap dipertahankan (*sticky*)], [PASS],
+    [TC-A04], [Genre Books], [Klik `view books` pada `Software Engineering`], [Menampilkan daftar buku terkait beserta badge status OPAC], [PASS],
+    [TC-A05], [Biblio–Genre], [Ubah pilihan genre di `biblio_edit.php` lalu simpan], [Relasi `biblio_genre` diperbarui & tampil di `shared/biblio_view.php`], [PASS],
+    [TC-A06], [Genre Delete], [Hapus genre uji coba lewat form `POST` + CSRF], [Genre & relasi `biblio_genre` terhapus; data buku tetap utuh], [PASS],
+    [TC-A07], [Top-Rated Config], [Ubah `min_rating` menjadi `4.5` & simpan], [Buku rating `< 4.5` berstatus *Below Threshold* & hilang dari OPAC], [PASS],
+    [TC-A08], [Exclude / Restore], [Klik *Exclude* lalu *Restore* pada buku *Shown*], [Status berubah `Excluded by Staff` -> hilang dari OPAC -> pulih saat *Restore*], [PASS],
+    [TC-A09], [Integrasi B -> A], [*Approve* ulasan *pending* di Review Moderation], [Buku otomatis muncul / naik peringkat di OPAC Top-Rated], [PASS],
+    [TC-A10], [OPAC Showcase], [Buka `opac/index.php` & `opac/recommendations.php`], [Widget & tabel *Top Rated* + *Browse by Genre* tampil sesuai peringkat & eksemplar], [PASS],
+    [TC-A11], [Similar Books], [Buka `shared/biblio_view.php?bibid=3&tab=opac`], [Banner *Top Rated* & tabel *Similar Books by Genre* tampil berurutan], [PASS],
+    [TC-C01], [Staff Login], [Submit login dengan username kosong], [Pesan error username wajib diisi tampil (bug lama teratasi)], [PASS],
+    [TC-C02], [Unified Pwd Reset], [Reset password staf & anggota dengan input tidak cocok], [Validasi menolak dan menampilkan pesan error seragam], [PASS],
   ),
   caption: [Hasil Pengujian Fungsional Bagian A, C, dan Integrasi Lintas Modul],
 )
+
+== Verifikasi Selama Pengembangan Bagian A
+- Pemeriksaan sintaks (`php -l`) pada 92 file PHP modul katalog, class `Biblio*`, OPAC, shared, dan lokalisasi (`en`/`de`) selesai dengan **0 error**.
+- Pengujian integrasi *Service* & *Repository* lokal memverifikasi seluruh kunci lokalisasi `en`/`de`, CRUD genre, auto-slug, validasi duplikasi, sinkronisasi `BiblioQuery::update()`, pengaturan ambang rekomendasi, dan *Exclude/Restore*.
+- Pengujian *smoke-render* pada 16 halaman gabungan (Bagian A + B + C) memastikan seluruh halaman staf dan OPAC ter-render tanpa warning, notice, maupun fatal error PHP 8.2.
 
 == Pengujian Fungsional Bagian B
 Data uji berasal dari `install/admin_management/*_sample_*.sql`.
@@ -570,6 +724,11 @@ Pemeriksaan sintaks (`php -l`) dan *smoke-render* terhadap seluruh halaman utama
 Proses *re-engineering* pada **OpenBiblio EPL** berhasil memodernisasi dan memperluas sistem perpustakaan legacy pada tiga area utama: **Bibliography Management** (Genre & Top-Rated Recommendations), **Admin Management** (Book Requests, Review Moderation, Feedback, Search Analytics), dan **Admin Authentication** (pembersihan login serta penyatuan alur reset sandi). Penerapan arsitektur berlapis, kontrak data yang jelas, dan komponen UI bersama menghasilkan integrasi lintas modul yang bersih tanpa konflik serta bebas regresi.
 
 == Keterbatasan dan Saran Pengembangan Lanjutan
+*Keterbatasan Bagian A:*
+- Penjelajahan genre pada OPAC tersedia di `opac/recommendations.php?genre=...`, belum ditambahkan sebagai filter checkbox di kotak pencarian utama `shared/biblio_search.php` guna menjaga isolasi dengan pemilik modul pencarian.
+- Daftar rekomendasi otomatis bergantung pada ulasan `approved` pada tabel `review`; jika belum ada ulasan disetujui, daftar tampil kosong secara ramah tanpa error.
+- `BiblioDb` berjalan berdampingan dengan `Query` legacy agar modifikasi terhadap inti legacy tetap minimal.
+
 *Keterbatasan Bagian B:*
 - Daftar admin menampilkan maksimal 50 data terbaru; belum ada *pagination*.
 - Review Moderation belum memiliki fitur hapus; ulasan *spam* hanya dapat di-*reject*.
@@ -596,7 +755,26 @@ Proses *re-engineering* pada **OpenBiblio EPL** berhasil memodernisasi dan mempe
   - `docs/BIBLIOGRAPHY_DATA_CONTRACT.md` — Kontrak skema Basis Data Bagian A.
   - `docs/ADMIN_DATA_CONTRACT.md` — Kontrak skema Basis Data Bagian B.
   - `docs/HANDOFF_MALEKA.md` — Dokumentasi handoff teknis & panduan QA Bagian A.
+  - `docs/REENGINEERING_BIBLIOGRAPHY_MANAGEMENT.md` — Dokumentasi teknis lengkap Bagian A.
   - `docs/REENGINEERING_ADMIN_MANAGEMENT.md` — Dokumentasi teknis lengkap Bagian B.
+
+*Riwayat commit Bagian A* (branch `feature/bibliography-management`):
+
+#table(
+  columns: (auto, auto, 1fr),
+  inset: 5.5pt,
+  stroke: 0.5pt + luma(160),
+  fill: (_, y) => if y == 0 { luma(235) } else { none },
+  [*Commit*], [*Tanggal*], [*Keterangan*],
+  [`4b5f814`], [2026-12-06], [`docs: add bibliography management data contract and SQL schemas`],
+  [`4eae133`], [2026-12-06], [`feat(catalog): add genre management and Biblio genre integration`],
+  [`5f6a585`], [2026-12-06], [`feat(catalog,opac): add recommendation management and OPAC showcase`],
+  [`7361a73`], [2026-12-06], [`docs: add handoff documentation for Bibliography Management (Maleka)`],
+  [`8edd1c2`], [2026-12-06], [`style(admin,catalog,opac): unify management UI badges, filter bars, and fix biblio_view short tag`],
+  [`49ed312`], [2026-12-06], [`style(admin): align review, feedback, and search analytics UI with shared management helpers`],
+  [`65d6065`], [2026-12-06], [`feat(catalog,opac): switch recommendations to automatic top-rated approved reviews`],
+  [`37e2aaf`], [2026-12-07], [`docs: add Typst re-engineering report template`],
+)
 
 *Riwayat commit Bagian B* (branch `feature/admin-management`):
 
