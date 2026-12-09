@@ -46,13 +46,7 @@ if (!OBIB_DEMO_FLG) {
     #****************************************************************************
     $sessQ = new SessionQuery();
     $sessQ->connect_e();
-    if ($sessQ->errorOccurred()) {
-        displayErrorPage($sessQ);
-    }
     if (!$sessQ->validToken($_SESSION["userid"], $_SESSION["token"])) {
-        if ($sessQ->errorOccurred()) {
-            displayErrorPage($sessQ);
-        }
         $sessQ->close();
         header("Location: ../shared/loginform.php?RET=" . U($returnPage));
         exit();

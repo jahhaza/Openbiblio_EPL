@@ -55,7 +55,7 @@ require_once("../shared/header.php");
 </p>
 
 <?php if ($loadError) { ?>
-  <p><font class="error"><?php echo $loc->getText("searchAnalyticsErrLoad"); ?></font></p>
+  <p><span class="error"><?php echo $loc->getText("searchAnalyticsErrLoad"); ?></span></p>
 <?php } elseif ($data["totals"]["total"] == 0) { ?>
   <p><?php echo $loc->getText("searchAnalyticsNone"); ?></p>
 <?php } else { ?>
@@ -114,7 +114,7 @@ require_once("../shared/header.php");
 
 <!-- Searches with no results -->
 <h3><?php echo $loc->getText("searchAnalyticsZeroTerms"); ?></h3>
-<p><font class="small"><?php echo $loc->getText("searchAnalyticsZeroHint"); ?></font></p>
+<p><span class="small"><?php echo $loc->getText("searchAnalyticsZeroHint"); ?></span></p>
 <?php if (count($data["zero_terms"]) == 0) { ?>
   <p><?php echo $loc->getText("searchAnalyticsNoZero"); ?></p>
 <?php } else { ?>

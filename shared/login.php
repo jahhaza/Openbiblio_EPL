@@ -49,15 +49,16 @@ function loginBackToForm($pageErrors)
 //           if/else bersarang.
 // SESUDAH : dipisah jadi fungsi sendiri supaya mudah dibaca dan diubah.
 //           Aturannya tetap: salah OBIB_LOGIN_ATTEMPTS kali -> dikunci.
-function loginRegisterFailedAttempt($staffQ, $username, $tab)
+function loginRegisterFailedAttempt($staffQ, $staff, $tab)
 {
-    $attempts = empty($_SESSION["loginAttempts"]) ? 1 : intval($_SESSION["loginAttempts"]) + 1;
-    $_SESSION["loginAttempts"] = $attempts;
+    // [PERBAIKAN BUG 14] hitungan disimpan di database, bukan di session,
+    // sehingga tidak bisa diulang dari nol dengan menghapus cookie.
+    $attempts = $staffQ->registerFailedLogin($staff->getUserid());
     # Kunci akun selama OBIB_PWD_TIMEOUT menit jika terlalu banyak salah login
     if ($attempts >= OBIB_LOGIN_ATTEMPTS) {
-        $staffQ->LoginTimeoutStaff($username);
+        $staffQ->LoginTimeoutStaff($staff->getUsername());
+        $staffQ->resetLoginAttempts($staff->getUserid());
         $staffQ->close();
-        $_SESSION["loginAttempts"] = 0;
         $_SESSION["loginPage"] = $tab;
         header("Location: ../shared/timeout.php");
         exit();
@@ -102,19 +103,20 @@ if (count($pageErrors) > 0) {
 #****************************************************************************
 $staffQ = new StaffQuery();
 $staffQ->connect_e();
-if ($staffQ->errorOccurred()) {
-    displayErrorPage($staffQ);
-}
 // [RE-ENGINEERING C1 | TIPE: IMPROVEMENT]
 // SEBELUM : 2 query (verifySignonMd5 lalu verifySignonPwdHash).
 // SESUDAH : cukup 1 query untuk mengambil data staf.
 $staff = $staffQ->getByUsername($username);
-if ($staffQ->errorOccurred()) {
-    displayErrorPage($staffQ);
-}
+// [RE-ENGINEERING C1 | PERBAIKAN BUG 15]
+// SEBELUM : username tidak dikenal -> pesan di kolom username, sandi salah
+//           -> pesan lain di kolom sandi. Penyerang bisa menebak username
+//           mana yang benar-benar ada (username enumeration).
+// SESUDAH : keduanya mendapat pesan dan posisi yang SAMA ("Invalid signon").
+//           password_verify() tetap dijalankan supaya waktu responsnya mirip.
 if ($staff == false) {
+    password_verify($pwd, '$2y$12$yoxlmpO6OXIyFCwO4xmjWegtJWifLlkK/Kl2RRj4Gc3jijfIQXJSa');
     $staffQ->close();
-    loginBackToForm(array("username" => $loc->getText("loginUserNameReqErr")));
+    loginBackToForm(array("pwd" => $loc->getText("loginPwdInvErr")));
 }
 
 #****************************************************************************
@@ -132,10 +134,11 @@ if (loginIsTimedOut($staff)) {
 // SESUDAH : semua aturan cek sandi ada di StaffQuery::verifyPassword().
 if (!$staffQ->verifyPassword($staff, $pwd)) {
     # Sandi salah. Tambah 1 hitungan percobaan login.
-    loginRegisterFailedAttempt($staffQ, $username, $tab);
+    loginRegisterFailedAttempt($staffQ, $staff, $tab);
     $staffQ->close();
     loginBackToForm(array("pwd" => $loc->getText("loginPwdInvErr")));
 }
+$staffQ->resetLoginAttempts($staff->getUserid());
 $staffQ->close();
 
 #****************************************************************************
@@ -160,10 +163,6 @@ session_regenerate_id(true);
 #**************************************************************************
 $sessionQ = new SessionQuery();
 $sessionQ->connect_e();
-if ($sessionQ->errorOccurred()) {
-    $sessionQ->close();
-    displayErrorPage($sessionQ);
-}
 $token = $sessionQ->getToken($staff->getUserid());
 if ($token == false) {
     $sessionQ->close();
@@ -182,7 +181,6 @@ $_SESSION["userid"] = $staff->getUserid();
 $_SESSION["firstName"] = $staff->getFirstName();
 $_SESSION["lastName"] = $staff->getLastName();
 $_SESSION["token"] = $token;
-$_SESSION["loginAttempts"] = 0;
 $_SESSION["hasAdminAuth"] = $staff->hasAdminAuth();
 $_SESSION["hasCircAuth"] = $staff->hasCircAuth();
 $_SESSION["hasCircMbrAuth"] = $staff->hasCircMbrAuth();

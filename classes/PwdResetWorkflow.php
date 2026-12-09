@@ -178,7 +178,7 @@ class PwdResetWorkflow
         }
 
         $q = $this->_newQuery();
-        if ($q->errorOccurred() || !$q->resetPwd($account)) {
+        if (!$q->resetPwd($account)) {
             $this->_error = $q->getError();
             $q->close();
             return false;

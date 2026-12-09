@@ -20,15 +20,7 @@
 
   $staffQ = new StaffQuery();
   $staffQ->connect_e();
-  if ($staffQ->errorOccurred()) {
-    $staffQ->close();
-    displayErrorPage($staffQ);
-  }
   $staffQ->execSelect();
-  if ($staffQ->errorOccurred()) {
-    $staffQ->close();
-    displayErrorPage($staffQ);
-  }
 
 ?>
 <a href="../admin/staff_new_form.php?reset=Y"><?php echo $loc->getText("adminStaff_list_formHeader"); ?></a><br><br>

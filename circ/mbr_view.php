@@ -299,7 +299,7 @@ require_once ("../shared/header.php");
 # * Renew MemberShip
 # ****************************************************************************
 
-echo $loc->getText("mbrViewRenew1") . "&nbsp;&nbsp;&nbsp;<a href=\"../circ/mbr_renew_mbrship.php?mbrid=$mbrid&length=1\">1</a>&nbsp;&nbsp;&nbsp;<a href=\"../circ/mbr_renew_mbrship.php?mbrid=$mbrid&length=6\">6</a>&nbsp;&nbsp;&nbsp;<a href=\"../circ/mbr_renew_mbrship.php?mbrid=$mbrid&length=12\">12</a>&nbsp;&nbsp;&nbsp;" . $loc->getText("mbrViewRenew2");
+echo $loc->getText("mbrViewRenew1") . "&nbsp;&nbsp;&nbsp;<a href=\"../circ/mbr_renew_mbrship.php?mbrid=" . urlencode($mbrid) . "&length=1\">1</a>&nbsp;&nbsp;&nbsp;<a href=\"../circ/mbr_renew_mbrship.php?mbrid=" . urlencode($mbrid) . "&length=6\">6</a>&nbsp;&nbsp;&nbsp;<a href=\"../circ/mbr_renew_mbrship.php?mbrid=" . urlencode($mbrid) . "&length=12\">12</a>&nbsp;&nbsp;&nbsp;" . $loc->getText("mbrViewRenew2");
 
 ?>
 <br>
@@ -438,10 +438,6 @@ echo $loc->getText("mbrViewRenew1") . "&nbsp;&nbsp;&nbsp;<a href=\"../circ/mbr_r
     # ****************************************************************************
     $biblioQ = new BiblioSearchQuery();
     $biblioQ->connect_e();
-    if ($biblioQ->errorOccurred()) {
-        $biblioQ->close();
-        displayErrorPage($biblioQ);
-    }
     if (! $biblioQ->doQuery(OBIB_STATUS_OUT, $mbrid)) {
         $biblioQ->close();
         displayErrorPage($biblioQ);
@@ -577,10 +573,6 @@ echo $loc->getText("mbrViewRenew1") . "&nbsp;&nbsp;&nbsp;<a href=\"../circ/mbr_r
     # ****************************************************************************
     $holdQ = new BiblioHoldQuery();
     $holdQ->connect_e();
-    if ($holdQ->errorOccurred()) {
-        $holdQ->close();
-        displayErrorPage($holdQ);
-    }
     if (! $holdQ->queryByMbrid($mbrid)) {
         $holdQ->close();
         displayErrorPage($holdQ);

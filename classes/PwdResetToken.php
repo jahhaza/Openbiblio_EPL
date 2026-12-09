@@ -41,16 +41,11 @@ class PwdResetToken
      */
     // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
     // Membuat kode acak 32 karakter (dulu: random_string() di Staff & Member).
+    // [SONAR php:S4790] SEBELUM: cadangan terakhir md5(uniqid()) (hash lemah).
+    // SESUDAH: random_bytes() selalu ada sejak PHP 7, jadi cadangan dihapus.
     static function generate()
     {
-        if (function_exists('random_bytes')) {
-            return bin2hex(random_bytes(16));
-        }
-        if (function_exists('openssl_random_pseudo_bytes')) {
-            return bin2hex(openssl_random_pseudo_bytes(16));
-        }
-        // Cadangan terakhir saja - ganti OBIB_PWD_FORGOTTEN_KEY dengan rahasia > 12 karakter.
-        return md5(uniqid(OBIB_PWD_FORGOTTEN_KEY, true));
+        return bin2hex(random_bytes(16));
     }
 
     /****************************************************************************
@@ -149,15 +144,7 @@ class PwdResetToken
 
         $mailSetQ = new MailSettingsQuery();
         $mailSetQ->connect_e();
-        if ($mailSetQ->errorOccurred()) {
-            $mailSetQ->close();
-            displayErrorPage($mailSetQ);
-        }
         $mailSetQ->execSelect();
-        if ($mailSetQ->errorOccurred()) {
-            $mailSetQ->close();
-            displayErrorPage($mailSetQ);
-        }
         $mailSet = $mailSetQ->fetchRow();
         $mailSetQ->close();
         if ($mailSet == false) {

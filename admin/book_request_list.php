@@ -50,7 +50,7 @@ require_once("../shared/header.php");
 <?php echo mgmtFlash($flashMsg); ?>
 
 <?php if ($loadError) { ?>
-  <p><font class="error"><?php echo $loc->getText("bookRequestErrLoad"); ?></font></p>
+  <p><span class="error"><?php echo $loc->getText("bookRequestErrLoad"); ?></span></p>
 <?php } else { ?>
 
 <?php
@@ -87,7 +87,7 @@ require_once("../shared/header.php");
     <td valign="top" class="<?php echo H($row_class); ?>">
       <?php echo H($request["requester_name"]); ?>
       <?php if ($request["mbrid"] === null) { ?>
-        <font class="small">(<?php echo $loc->getText("bookRequestGuest"); ?>)</font>
+        <span class="small">(<?php echo $loc->getText("bookRequestGuest"); ?>)</span>
       <?php } ?>
     </td>
     <td valign="top" class="<?php echo H($row_class); ?>"><?php echo mgmtStatusBadge("book_request", $request["status"], $loc->getText("bookRequestStatus_" . $request["status"])); ?></td>

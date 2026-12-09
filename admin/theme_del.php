@@ -28,10 +28,6 @@
   #**************************************************************************
   $themeQ = new ThemeQuery();
   $themeQ->connect_e();
-  if ($themeQ->errorOccurred()) {
-    $themeQ->close();
-    displayErrorPage($themeQ);
-  }
   if (!$themeQ->delete($themeid)) {
     $themeQ->close();
     displayErrorPage($themeQ);

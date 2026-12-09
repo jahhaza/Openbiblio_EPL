@@ -64,10 +64,6 @@
   #**************************************************************************
   $fieldQ = new BiblioFieldQuery();
   $fieldQ->connect_e();
-  if ($fieldQ->errorOccurred()) {
-    $fieldQ->close();
-    displayErrorPage($fieldQ);
-  }
   if (!$fieldQ->update($fld)) {
     $fieldQ->close();
     displayErrorPage($fieldQ);

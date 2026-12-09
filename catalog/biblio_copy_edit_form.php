@@ -42,10 +42,6 @@ if (isset($_GET["bibid"])) {
     # ****************************************************************************
     $copyQ = new BiblioCopyQuery();
     $copyQ->connect_e();
-    if ($copyQ->errorOccurred()) {
-        $copyQ->close();
-        displayErrorPage($copyQ);
-    }
     if (! $copy = $copyQ->doQuery($bibid, $copyid)) {
         $copyQ->close();
         displayErrorPage($copyQ);

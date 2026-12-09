@@ -51,23 +51,23 @@ require_once("../shared/mgmt_ui.php");
         <b><?php echo H($item["title"]); ?></b>
       </a>
       <?php if (!empty($item["author"])) { ?>
-        <br><font class="small"><?php echo H($item["author"]); ?></font>
+        <br><span class="small"><?php echo H($item["author"]); ?></span>
       <?php } ?>
       <div style="margin-top: 2px;">
-        <font class="small"><?php echo $bmLoc->getText("recRatingSummary", array(
+        <span class="small"><?php echo $bmLoc->getText("recRatingSummary", array(
             "rating" => number_format((float) $item["avg_rating"], 2),
             "count" => (int) $item["review_count"],
-        )); ?></font>
+        )); ?></span>
       </div>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap;">
       <?php if ((int) $item["total_copies"] > 0) { ?>
-        <font class="small"><?php echo $bmLoc->getText("opacRecCopiesAvail", array(
+        <span class="small"><?php echo $bmLoc->getText("opacRecCopiesAvail", array(
             "avail" => (int) $item["avail_copies"],
             "total" => (int) $item["total_copies"],
-        )); ?></font>
+        )); ?></span>
       <?php } else { ?>
-        <font class="small"><?php echo $bmLoc->getText("opacRecNoCopies"); ?></font>
+        <span class="small"><?php echo $bmLoc->getText("opacRecNoCopies"); ?></span>
       <?php } ?>
     </td>
   </tr>

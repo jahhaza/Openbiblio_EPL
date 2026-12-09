@@ -154,14 +154,14 @@ require_once("../shared/header_opac.php");
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap;">
       <?php echo mgmtBadge($ratingText, "warning"); ?>
-      <br><font class="small"><?php echo H($item["review_count"]); ?> <?php echo $bmLoc->getText("recColReviews"); ?></font>
+      <br><span class="small"><?php echo H($item["review_count"]); ?> <?php echo $bmLoc->getText("recColReviews"); ?></span>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top">
       <a href="../shared/biblio_view.php?bibid=<?php echo HURL($item["bibid"]); ?>&amp;tab=opac">
         <b><?php echo H($item["title"]); ?></b>
       </a>
       <?php if (!empty($item["author"])) { ?>
-        <br><font class="small"><?php echo H($item["author"]); ?></font>
+        <br><span class="small"><?php echo H($item["author"]); ?></span>
       <?php } ?>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top">
@@ -173,17 +173,17 @@ require_once("../shared/header_opac.php");
           </a>
         <?php } ?>
       <?php } else { ?>
-        <font class="small">&ndash;</font>
+        <span class="small">&ndash;</span>
       <?php } ?>
     </td>
     <td class="<?php echo H($rowClass); ?>" valign="top" style="white-space: nowrap;">
       <?php if ((int) $item["total_copies"] > 0) { ?>
-        <font class="small"><?php echo $bmLoc->getText("opacRecCopiesAvail", array(
+        <span class="small"><?php echo $bmLoc->getText("opacRecCopiesAvail", array(
             "avail" => (int) $item["avail_copies"],
             "total" => (int) $item["total_copies"],
-        )); ?></font>
+        )); ?></span>
       <?php } else { ?>
-        <font class="small"><?php echo $bmLoc->getText("opacRecNoCopies"); ?></font>
+        <span class="small"><?php echo $bmLoc->getText("opacRecNoCopies"); ?></span>
       <?php } ?>
     </td>
   </tr>

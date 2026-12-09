@@ -61,11 +61,11 @@ require_once("../shared/header.php");
 
 <?php echo mgmtFlash($flashMsg); ?>
 <?php foreach ($errors as $errorKey) { ?>
-  <p><font class="error"><?php echo $loc->getText($errorKey); ?></font></p>
+  <p><span class="error"><?php echo $loc->getText($errorKey); ?></span></p>
 <?php } ?>
 
 <?php if ($loadError) { ?>
-  <p><font class="error"><?php echo $loc->getText("recErrLoad"); ?></font></p>
+  <p><span class="error"><?php echo $loc->getText("recErrLoad"); ?></span></p>
 <?php } else { ?>
 
 <p>
@@ -82,25 +82,25 @@ require_once("../shared/header.php");
     </tr>
     <tr>
       <td colspan="2" class="primary">
-        <font class="small"><?php echo $loc->getText("recTopSettingsHint"); ?></font>
+        <span class="small"><?php echo $loc->getText("recTopSettingsHint"); ?></span>
       </td>
     </tr>
     <tr>
-      <td class="primary"><?php echo $loc->getText("recFieldMinRating"); ?>:</td>
+      <td class="primary"><label for="rec_min_rating"><?php echo $loc->getText("recFieldMinRating"); ?></label>:</td>
       <td class="primary">
-        <input type="number" name="min_rating" step="0.1" min="1.0" max="5.0" value="<?php echo H($minRatingVal); ?>" required>
+        <input type="number" id="rec_min_rating" name="min_rating" step="0.1" min="1.0" max="5.0" value="<?php echo H($minRatingVal); ?>" required>
       </td>
     </tr>
     <tr>
-      <td class="primary"><?php echo $loc->getText("recFieldMinReviews"); ?>:</td>
+      <td class="primary"><label for="rec_min_reviews"><?php echo $loc->getText("recFieldMinReviews"); ?></label>:</td>
       <td class="primary">
-        <input type="number" name="min_reviews" min="1" max="100" value="<?php echo H($minReviewsVal); ?>" required>
+        <input type="number" id="rec_min_reviews" name="min_reviews" min="1" max="100" value="<?php echo H($minReviewsVal); ?>" required>
       </td>
     </tr>
     <tr>
-      <td class="primary"><?php echo $loc->getText("recFieldMaxItems"); ?>:</td>
+      <td class="primary"><label for="rec_max_items"><?php echo $loc->getText("recFieldMaxItems"); ?></label>:</td>
       <td class="primary">
-        <input type="number" name="max_items" min="1" max="50" value="<?php echo H($maxItemsVal); ?>" required>
+        <input type="number" id="rec_max_items" name="max_items" min="1" max="50" value="<?php echo H($maxItemsVal); ?>" required>
       </td>
     </tr>
     <tr>
@@ -151,7 +151,7 @@ require_once("../shared/header.php");
         <b><?php echo H($item["title"]); ?></b>
       </a>
       <?php if (!empty($item["author"])) { ?>
-        <br><font class="small"><?php echo H($item["author"]); ?></font>
+        <br><span class="small"><?php echo H($item["author"]); ?></span>
       <?php } ?>
     </td>
     <td valign="top" class="<?php echo H($row_class); ?>">
@@ -161,7 +161,7 @@ require_once("../shared/header.php");
           <a href="../catalog/genre_books.php?id=<?php echo HURL($g["genre_id"]); ?>" class="<?php echo H($row_class); ?>"><?php echo H($g["name"]); ?></a>
         <?php } ?>
       <?php } else { ?>
-        <font class="small">&ndash;</font>
+        <span class="small">&ndash;</span>
       <?php } ?>
     </td>
     <td valign="top" class="<?php echo H($row_class); ?>" style="white-space: nowrap;">

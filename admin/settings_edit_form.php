@@ -29,15 +29,7 @@
     include_once("../functions/errorFuncs.php");
     $setQ = new SettingsQuery();
     $setQ->connect_e();
-    if ($setQ->errorOccurred()) {
-      $setQ->close();
-      displayErrorPage($setQ);
-    }
     $setQ->execSelect();
-    if ($setQ->errorOccurred()) {
-      $setQ->close();
-      displayErrorPage($setQ);
-    }
     $set = $setQ->fetchRow();
     $postVars["libraryName"] = $set->getLibraryName();
     $postVars["libraryImageUrl"] = $set->getLibraryImageUrl();

@@ -84,7 +84,7 @@ if (!function_exists('mgmtBadge')) {
         if ($message === null || $message === '') {
             return '';
         }
-        return '<p><font class="error">' . H($message) . '</font></p>';
+        return '<p><span class="error">' . H($message) . '</span></p>';
     }
 
     /**

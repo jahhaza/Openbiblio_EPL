@@ -33,10 +33,6 @@
   // we need to also insert into status history table
   $holdQ = new BiblioHoldQuery();
   $holdQ->connect_e();
-  if ($holdQ->errorOccurred()) {
-    $holdQ->close();
-    displayErrorPage($holdQ);
-  }
   $rc = $holdQ->delete($bibid,$copyid,$holdid);
   if (!$rc) {
     $holdQ->close();

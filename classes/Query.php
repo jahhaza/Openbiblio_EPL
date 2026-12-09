@@ -336,10 +336,14 @@ class Query
     {
         return;
     }
-    function errorOccurred()
-    {
-        return false;
-    }
+    /* [RE-ENGINEERING | SMELL 11 - DEAD CODE]
+     * SEBELUM : errorOccurred() selalu mengembalikan false karena setiap error
+     *           query sudah dihentikan oleh Fatal::dbError(). Akibatnya 149
+     *           blok "if ($q->errorOccurred()) {...}" di 78 file tidak pernah
+     *           jalan.
+     * SESUDAH : method dan seluruh blok pemeriksaan mati itu dihapus. Error
+     *           database tetap ditangani terpusat oleh FatalHandler.
+     */
     function getError()
     {
         if (isset($this->_error)) {

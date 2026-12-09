@@ -63,7 +63,7 @@ require_once("../shared/header.php");
 </h1>
 
 <?php foreach ($errors as $errorKey) { ?>
-  <p><font class="error"><?php echo $loc->getText($errorKey); ?></font></p>
+  <p><span class="error"><?php echo $loc->getText($errorKey); ?></span></p>
 <?php } ?>
 
 <form name="feedbackform" method="POST" action="../admin/feedback_edit.php">
@@ -112,9 +112,9 @@ require_once("../shared/header.php");
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("feedbackColStatus"); ?></td>
+      <td class="primary" valign="top"><label for="fb_status"><?php echo $loc->getText("feedbackColStatus"); ?></label></td>
       <td class="primary" valign="top">
-        <select name="status">
+        <select id="fb_status" name="status">
           <?php foreach ($allowedStatuses as $status) { ?>
             <option value="<?php echo H($status); ?>"<?php echo $selectedStatus === $status ? " selected" : ""; ?>>
               <?php echo $loc->getText("feedbackStatus_" . $status); ?>
@@ -122,14 +122,14 @@ require_once("../shared/header.php");
           <?php } ?>
         </select>
         <?php if ($feedback["feedback_type"] === "question" && $feedback["status"] === "open") { ?>
-          <br><font class="small"><?php echo $loc->getText("feedbackReplyHint"); ?></font>
+          <br><span class="small"><?php echo $loc->getText("feedbackReplyHint"); ?></span>
         <?php } ?>
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("feedbackStaffReply"); ?></td>
+      <td class="primary" valign="top"><label for="fb_staff_reply"><?php echo $loc->getText("feedbackStaffReply"); ?></label></td>
       <td class="primary" valign="top">
-        <textarea name="staff_reply" rows="6" cols="50" maxlength="<?php echo H(FeedbackService::REPLY_MAX_LENGTH); ?>"><?php echo H($staffReply); ?></textarea>
+        <textarea id="fb_staff_reply" name="staff_reply" rows="6" cols="50" maxlength="<?php echo H(FeedbackService::REPLY_MAX_LENGTH); ?>"><?php echo H($staffReply); ?></textarea>
       </td>
     </tr>
     <tr>

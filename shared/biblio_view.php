@@ -68,29 +68,13 @@ $dmQ->close();
 
 $marcTagDmQ = new UsmarcTagDmQuery();
 $marcTagDmQ->connect_e();
-if ($marcTagDmQ->errorOccurred()) {
-    $marcTagDmQ->close();
-    displayErrorPage($marcTagDmQ);
-}
 $marcTagDmQ->execSelect();
-if ($marcTagDmQ->errorOccurred()) {
-    $marcTagDmQ->close();
-    displayErrorPage($marcTagDmQ);
-}
 $marcTags = $marcTagDmQ->fetchRows();
 $marcTagDmQ->close();
 
 $marcSubfldDmQ = new UsmarcSubfieldDmQuery();
 $marcSubfldDmQ->connect_e();
-if ($marcSubfldDmQ->errorOccurred()) {
-    $marcSubfldDmQ->close();
-    displayErrorPage($marcSubfldDmQ);
-}
 $marcSubfldDmQ->execSelect();
-if ($marcSubfldDmQ->errorOccurred()) {
-    $marcSubfldDmQ->close();
-    displayErrorPage($marcSubfldDmQ);
-}
 $marcSubflds = $marcSubfldDmQ->fetchRows();
 $marcSubfldDmQ->close();
 
@@ -99,10 +83,6 @@ $marcSubfldDmQ->close();
 # ****************************************************************************
 $biblioQ = new BiblioQuery();
 $biblioQ->connect_e();
-if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-}
 if (! $biblio = $biblioQ->doQuery($bibid, $tab)) {
     $biblioQ->close();
     displayErrorPage($biblioQ);
@@ -339,10 +319,6 @@ if ($tab == "cataloging") {
 
 $copyQ = new BiblioCopyQuery();
 $copyQ->connect_e();
-if ($copyQ->errorOccurred()) {
-    $copyQ->close();
-    displayErrorPage($copyQ);
-}
 if (! $copy = $copyQ->execSelect($bibid)) {
     $copyQ->close();
     displayErrorPage($copyQ);

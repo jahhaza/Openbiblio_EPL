@@ -83,14 +83,14 @@ if ($errorKey !== null) {
         <div class="form middle">
             <div class="formContent">
                 <form action="<?php echo H($formUrl); ?>" method="post">
-                    <div class="descriptionField"><?php echo $loc->getText('new_form_Password'); ?><br></div>
-                    <div class="inputField"><input type="password" name="pwd" size="20" maxlength="20" value=""></div>
-                    <div class="descriptionField"><?php echo $loc->getText('new_form_Reenterpassword'); ?><br></div>
-                    <div class="inputField"><input type="password" name="pwdRepeat" size="20" maxlength="20" value=""></div>
+                    <div class="descriptionField"><label for="pwd"><?php echo $loc->getText('new_form_Password'); ?></label><br></div>
+                    <div class="inputField"><input type="password" id="pwd" name="pwd" size="20" maxlength="20" value=""></div>
+                    <div class="descriptionField"><label for="pwdRepeat"><?php echo $loc->getText('new_form_Reenterpassword'); ?></label><br></div>
+                    <div class="inputField"><input type="password" id="pwdRepeat" name="pwdRepeat" size="20" maxlength="20" value=""></div>
                     <div class="errorInfo">
-                        <font class="error">
+                        <span class="error">
                             <?php if (isset($pageErrors["pwdError"])) echo '<br />' . H($pageErrors["pwdError"]); ?>
-                        </font>
+                        </span>
                     </div>
                     <div class="submit"><input type="submit" value="<?php echo $loc->getText('sharedSubmit'); ?>" class="button"></div>
                 </form>

@@ -3,67 +3,66 @@
  * See the file COPYRIGHT.html for more details.
  */
 
+// [RE-ENGINEERING | PERBAIKAN BUG 4]
+// SEBELUM : setiap error menampilkan query SQL, pesan DBMS, dan backtrace
+//           (termasuk argumen fungsi seperti username/sandi) ke pengguna.
+// SESUDAH : detail teknis hanya ditulis ke log server (error_log). Pengguna
+//           melihat pesan umum + kode referensi untuk dicocokkan dengan log.
+//           Detail hanya ditampilkan jika OBIB_DEBUG_ERRORS = true (lokal).
+
 /* error is the only required method */
 class FatalHandler {
-  /* FIXME - Internationalize this stuff */
   function internalError($msg) {
-    echo "<h1>Internal Error - You've Probably Found a Bug</h1>\n";
-    echo "<p>Please give all the information on this page to your support personnel.</p>\n";
-    echo "<p>".H($msg)."</p>\n";
-    $this->printBackTrace();
-    exit(1);
+    $this->fail("Internal error", $msg);
   }
   function dbError($sql, $msg, $dberror) {
-    echo "<h1>Database Query Error - You've Probably Found a Bug</h1>\n";
-    echo "<h2>".H($msg)."</h2>\n";
-    echo "<p>Please give all the information on this page to your support personnel.</p>\n";
-    echo "<p>Query ".H($sql)." failed.  The DBMS said this:</p>\n";
-    echo "<pre>".H($dberror)."</pre>";
-    $this->printBackTrace();
-    exit(1);
+    $this->fail("Database error", $msg . " | SQL: " . $sql . " | DBMS: " . $dberror);
   }
   function error($msg) {
-    echo "<h1>Fatal Error</h1>\n";
-    echo "<h2>".H($msg)."</h2>\n";
-    $this->printBackTrace();
+    $this->fail("Fatal error", $msg);
+  }
+
+  /* Tulis detail ke log, tampilkan pesan umum, lalu berhenti. */
+  function fail($kind, $detail) {
+    $ref = strtoupper(bin2hex(random_bytes(4)));
+    error_log("OpenBiblio " . $kind . " [ref " . $ref . "]: " . $detail
+      . "\n" . $this->backTraceText());
+    if (!headers_sent()) {
+      http_response_code(500);
+    }
+    echo "<h1>Terjadi kesalahan pada sistem</h1>\n";
+    echo "<p>Permintaan tidak dapat diproses. Silakan coba lagi atau hubungi "
+      . "petugas dengan menyebutkan kode referensi <strong>" . H($ref) . "</strong>.</p>\n";
+    if ($this->debugEnabled()) {
+      echo "<h2>" . H($kind) . "</h2>\n<pre>" . H($detail) . "\n\n"
+        . H($this->backTraceText()) . "</pre>\n";
+    }
     exit(1);
   }
-  function printBackTrace() {
-    if (function_exists('debug_backtrace')) {
-      echo "<h2>Debug Backtrace (most recent call first):</h2>\n";
-      echo '<pre>';
-      foreach(debug_backtrace() as $frame) {
-        # As usual, PHP makes things more complicated.  This time by
-        # deciding that all elements of the stack frame are optional.  Sigh.
-        if (isset($frame['file'])) {
-          echo H($frame['file'].':');
-        } else {
-          echo '?file?:';
-        }
-        if (isset($frame['line'])) {
-          echo H($frame['line'].' ');
-        } else {
-          echo '?line? ';
-        }
-        if (isset($frame['class']) and isset($frame['type'])) {
-          echo H($frame['class'].$frame['type']);
-        }
-        if (isset($frame['function'])) {
-          echo H($frame['function'].'(');
-          if (isset($frame['args'])) {
-            $args = array();
-            foreach ($frame['args'] as $a) {
-              array_push($args, var_export($a, true));
-            }
-            echo H(implode(', ', $args));
-          } else {
-            echo '???';
-          }
-          echo ')';
-        }
-        echo "\n";
+
+  function debugEnabled() {
+    return defined('OBIB_DEBUG_ERRORS') && OBIB_DEBUG_ERRORS === true;
+  }
+
+  /* Backtrace tanpa nilai argumen fungsi, supaya sandi/token tidak ikut tercatat. */
+  function backTraceText() {
+    $lines = array();
+    foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+      $file = isset($frame['file']) ? $frame['file'] : '?file?';
+      $line = isset($frame['line']) ? $frame['line'] : '?line?';
+      $func = isset($frame['function']) ? $frame['function'] : '?';
+      if (isset($frame['class']) && isset($frame['type'])) {
+        $func = $frame['class'] . $frame['type'] . $func;
       }
-      echo '</pre>';
+      $lines[] = $file . ':' . $line . ' ' . $func . '()';
+    }
+    return implode("\n", $lines);
+  }
+
+  /* Dipertahankan untuk kompatibilitas pemanggil lama. */
+  function printBackTrace() {
+    if ($this->debugEnabled()) {
+      echo '<pre>' . H($this->backTraceText()) . '</pre>';
     }
   }
 }

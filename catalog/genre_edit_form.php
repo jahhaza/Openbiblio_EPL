@@ -58,7 +58,7 @@ require_once("../shared/header.php");
 <h1><?php echo $loc->getText("genreEditTitle", array("name" => $genre["name"])); ?></h1>
 
 <?php foreach ($errors as $errorKey) { ?>
-  <p><font class="error"><?php echo $loc->getText($errorKey); ?></font></p>
+  <p><span class="error"><?php echo $loc->getText($errorKey); ?></span></p>
 <?php } ?>
 
 <form name="editgenreform" method="POST" action="../catalog/genre_edit.php">
@@ -69,34 +69,34 @@ require_once("../shared/header.php");
       <th colspan="2" align="left"><?php echo $loc->getText("genreEditTitle", array("name" => $genre["name"])); ?></th>
     </tr>
     <tr>
-      <td class="primary" valign="top"><sup>*</sup> <?php echo $loc->getText("genreFieldName"); ?>:</td>
+      <td class="primary" valign="top"><sup>*</sup> <label for="genre_name"><?php echo $loc->getText("genreFieldName"); ?></label>:</td>
       <td class="primary" valign="top">
-        <input type="text" name="name" size="40" maxlength="<?php echo H(BiblioGenreService::NAME_MAX_LENGTH); ?>" value="<?php echo H($name); ?>" required>
+        <input type="text" id="genre_name" name="name" size="40" maxlength="<?php echo H(BiblioGenreService::NAME_MAX_LENGTH); ?>" value="<?php echo H($name); ?>" required>
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("genreFieldCode"); ?>:</td>
+      <td class="primary" valign="top"><label for="genre_code"><?php echo $loc->getText("genreFieldCode"); ?></label>:</td>
       <td class="primary" valign="top">
-        <input type="text" name="code" size="30" maxlength="<?php echo H(BiblioGenreService::CODE_MAX_LENGTH); ?>" value="<?php echo H($code); ?>">
-        <br><font class="small"><?php echo $loc->getText("genreFieldCodeHint"); ?></font>
+        <input type="text" id="genre_code" name="code" size="30" maxlength="<?php echo H(BiblioGenreService::CODE_MAX_LENGTH); ?>" value="<?php echo H($code); ?>">
+        <br><span class="small"><?php echo $loc->getText("genreFieldCodeHint"); ?></span>
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("genreFieldDescription"); ?>:</td>
+      <td class="primary" valign="top"><label for="genre_description"><?php echo $loc->getText("genreFieldDescription"); ?></label>:</td>
       <td class="primary" valign="top">
-        <textarea name="description" rows="3" cols="50" maxlength="<?php echo H(BiblioGenreService::DESC_MAX_LENGTH); ?>"><?php echo H($description); ?></textarea>
+        <textarea id="genre_description" name="description" rows="3" cols="50" maxlength="<?php echo H(BiblioGenreService::DESC_MAX_LENGTH); ?>"><?php echo H($description); ?></textarea>
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("genreFieldSort"); ?>:</td>
+      <td class="primary" valign="top"><label for="genre_sort_order"><?php echo $loc->getText("genreFieldSort"); ?></label>:</td>
       <td class="primary" valign="top">
-        <input type="number" name="sort_order" min="-999" max="9999" value="<?php echo H($sortOrder); ?>">
+        <input type="number" id="genre_sort_order" name="sort_order" min="-999" max="9999" value="<?php echo H($sortOrder); ?>">
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("genreFieldActive"); ?>:</td>
+      <td class="primary" valign="top"><label for="genre_active_flg"><?php echo $loc->getText("genreFieldActive"); ?></label>:</td>
       <td class="primary" valign="top">
-        <input type="checkbox" name="active_flg" value="Y"<?php echo $activeFlg === "Y" ? " checked" : ""; ?>>
+        <input type="checkbox" id="genre_active_flg" name="active_flg" value="Y"<?php echo $activeFlg === "Y" ? " checked" : ""; ?>>
       </td>
     </tr>
     <tr>

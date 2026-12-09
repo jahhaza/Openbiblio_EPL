@@ -216,10 +216,6 @@ require_once ("../shared/header_opac.php");
 # ****************************************************************************
 $biblioQ = new BiblioSearchQuery();
 $biblioQ->connect_e();
-if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-}
 if (! $biblioQ->doQuery(OBIB_STATUS_OUT, $mbrid)) {
     $biblioQ->close();
     displayErrorPage($biblioQ);
@@ -359,10 +355,6 @@ if (isset($toolate) == 1) {
 # ****************************************************************************
 $holdQ = new BiblioHoldQuery();
 $holdQ->connect_e();
-if ($holdQ->errorOccurred()) {
-    $holdQ->close();
-    displayErrorPage($holdQ);
-}
 if (! $holdQ->queryByMbrid($mbrid)) {
     $holdQ->close();
     displayErrorPage($holdQ);

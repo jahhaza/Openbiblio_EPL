@@ -201,10 +201,6 @@ if (isset($_GET["msg"])) {
 # ****************************************************************************
 $biblioQ = new BiblioSearchQuery();
 $biblioQ->connect_e();
-if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-}
 if (! $biblioQ->doQuery(OBIB_STATUS_SHELVING_CART)) {
     $biblioQ->close();
     displayErrorPage($biblioQ);

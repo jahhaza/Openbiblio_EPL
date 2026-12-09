@@ -55,9 +55,6 @@ if (str_replace(' ', '', $pwd) == "") {
                 $mbrLgQ = new MemberLoginQuery();
                 $mbrLgQ->connect_e();
                 $pwdHash = $mbrLgQ->verifySignon($mbr->getMbrid());
-                if ($mbrLgQ->errorOccurred()) {
-                    displayErrorPage($mbrLgQ);
-                }
                 if (isset($pwdHash->num_rows) == 1) {
                     $validatepassword = '';
                     $validatepassword = password_verify($pwd, $mbr->_pwd);
@@ -87,7 +84,7 @@ if (str_replace(' ', '', $pwd) == "") {
                         exit();
                     }
                 } else {
-                    $token = rand(- 10000, 10000);
+                    $token = random_int(-10000, 10000); // [SONAR php:S2245] dulu rand() (tidak aman)
                     $mbrQ->close();
 
                     # **************************************************************************

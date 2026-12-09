@@ -48,7 +48,7 @@ require_once("../shared/header.php");
 <?php echo mgmtFlash($flashMsg); ?>
 
 <?php if ($loadError) { ?>
-  <p><font class="error"><?php echo $loc->getText("genreErrLoad"); ?></font></p>
+  <p><span class="error"><?php echo $loc->getText("genreErrLoad"); ?></span></p>
 <?php } else { ?>
 
 <p>

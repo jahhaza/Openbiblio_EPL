@@ -27,15 +27,7 @@ $staffQ->connect_e();
 
 $mailSetQ = new MailSettingsQuery();
 $mailSetQ->connect_e();
-if ($mailSetQ->errorOccurred()) {
-  $mailSetQ->close();
-  displayErrorPage($mailSetQ);
-}
 $mailSetQ->execSelect();
-if ($mailSetQ->errorOccurred()) {
-  $mailSetQ->close();
-  displayErrorPage($mailSetQ);
-}
 $PwdForgottenSetting = $mailSetQ->fetchPwdForgottenSettings();
 
 if (isset($_POST["send"])) {

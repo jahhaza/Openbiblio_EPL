@@ -328,14 +328,11 @@ class MemberQuery extends Query
    ****************************************************************************
    */
   function resetPwd($mbr) {
+    // [SMELL 12] prepared statement
     $pwdhash = password_hash($mbr->getPwd(), PASSWORD_DEFAULT);
-
-        $sql = $this->mkSQL("update `member` set `pwd`=%Q "
-                        . "where mbrid = %N ",
-                        $pwdhash, $mbr->getMbrid());
-  
-    return $this->_query($sql, "Error resetting password.");
-}
+    $this->_authDb()->execute("UPDATE member SET pwd = ? WHERE mbrid = ?", array($pwdhash, (int) $mbr->getMbrid()));
+    return true;
+  }
 
   /****************************************************************************
    * Updates a member and sets the timeout.
@@ -346,9 +343,8 @@ class MemberQuery extends Query
    */
   function LoginTimeoutMember($username)
   {
-    $sql = $this->mkSQL("update member set pwd_timeout = sysdate() "
-                        . "where barcode_nmbr = lower(%Q)", $username);
-    return $this->_query($sql, "Error suspending member.");
+    $this->_authDb()->execute("UPDATE member SET pwd_timeout = sysdate() WHERE barcode_nmbr = lower(?)", array((string) $username));
+    return true;
   }
 
   /****************************************************************************
@@ -360,39 +356,30 @@ class MemberQuery extends Query
    */
   function getRow($email)
   {
-    $sql = $this->mkSQL("select * from member where email=%Q ", $email);
-    $memberInfos = $this->exec($sql);
-    $rows = count($memberInfos);
-
-    return $rows;
+    $rows = $this->_authDb()->fetchAll("SELECT mbrid FROM member WHERE email = ?", array((string) $email));
+    return count($rows);
   }
   function getMember_or($db_column, $value)
   {
-    $sql = $this->mkSQL("SELECT * FROM member WHERE %q = %Q ", $db_column, $value);
-    $rows = $this->exec($sql);
-    if (count($rows) == 0) {
-        return false;
-    }
-    return $this->_mkObj($rows[0]);
+    $col = $this->_authColumn($db_column);
+    $rows = $this->_authDb()->fetchAll("SELECT * FROM member WHERE `" . $col . "` = ?", array((string) $value));
+    return count($rows) == 0 ? false : $this->_mkObj($rows[0]);
   }
   function getMember_and($db_column_mail, $db_column_bc_nmbr, $mail, $bcNmbr)
   {
-    $sql = $this->mkSQL("SELECT * FROM member WHERE %q = %Q AND %q = %Q ", 
-            $db_column_mail, $mail,
-            $db_column_bc_nmbr, $bcNmbr);
-    $rows = $this->exec($sql);
-    if (count($rows) == 0) {
-        return false;
-    }
-    return $this->_mkObj($rows[0]);
+    $colMail = $this->_authColumn($db_column_mail);
+    $colBc = $this->_authColumn($db_column_bc_nmbr);
+    $rows = $this->_authDb()->fetchAll(
+      "SELECT * FROM member WHERE `" . $colMail . "` = ? AND `" . $colBc . "` = ?",
+      array((string) $mail, (string) $bcNmbr));
+    return count($rows) == 0 ? false : $this->_mkObj($rows[0]);
   }
   function setPwdForgottenCode($mbr)
   {
-          $sql = $this->mkSQL("UPDATE member SET pwd_forgotten = %Q, pwd_forgotten_time = sysdate() "
-                            . " WHERE mbrid = %N "
-                            , $mbr->getPwdForgotten()
-                            , $mbr->getMbrid());
-        return $this->_query($sql, "Error set Password-Forgotten-Code by member.");;
+    $this->_authDb()->execute(
+      "UPDATE member SET pwd_forgotten = ?, pwd_forgotten_time = sysdate() WHERE mbrid = ?",
+      array((string) $mbr->getPwdForgotten(), (int) $mbr->getMbrid()));
+    return true;
   }
   // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
   // SEBELUM : "WHERE mbrid = $mbrid" -> SQL INJECTION (isi ?mbrid= di link
@@ -400,12 +387,9 @@ class MemberQuery extends Query
   // SESUDAH : parameter %N (hanya menerima angka) -> aman.
   function getPwdForgottenCode($mbrid)
   {
-      $sql = $this->mkSQL("SELECT pwd_forgotten, pwd_forgotten_time FROM member WHERE mbrid = %N", $mbrid);
-      $result = $this->exec($sql);
-      if (!isset($result[0])) {
-        return false;
-      }
-      return $result[0];
+    $row = $this->_authDb()->fetchOne(
+      "SELECT pwd_forgotten, pwd_forgotten_time FROM member WHERE mbrid = ?", array((int) $mbrid));
+    return $row === null ? false : $row;
   }
 
   /****************************************************************************
@@ -420,9 +404,28 @@ class MemberQuery extends Query
   // SEBELUM : kode tetap tersimpan, link yang sama bisa dipakai berulang.
   function clearPwdForgottenCode($mbr)
   {
-      $sql = $this->mkSQL("UPDATE member SET pwd_forgotten = NULL, pwd_forgotten_time = NULL "
-                        . " WHERE mbrid = %N ", $mbr->getMbrid());
-      return $this->_query($sql, "Error clearing Password-Forgotten-Code by member.");
+    $this->_authDb()->execute("UPDATE member SET pwd_forgotten = NULL, pwd_forgotten_time = NULL WHERE mbrid = ?",
+                              array((int) $mbr->getMbrid()));
+    return true;
+  }
+
+  /****************************************************************************
+   * [RE-ENGINEERING C | SMELL 12 - SQL DARI STRING]
+   * SEBELUM : query reset sandi anggota dirakit dengan mkSQL(); nama kolom
+   *           dari pemanggil disisipkan dengan %q (tidak divalidasi).
+   * SESUDAH : prepared statement (AdminDb) + daftar putih nama kolom.
+   ****************************************************************************
+   */
+  function _authDb() {
+    require_once(__DIR__ . "/admin/AdminDb.php");
+    return new AdminDb();
+  }
+  function _authColumn($column) {
+    $allowed = array('mbrid', 'barcode_nmbr', 'email');
+    if (!in_array($column, $allowed, true)) {
+      (new Fatal)->internalError('Kolom member tidak diizinkan: ' . $column);
+    }
+    return $column;
   }
 }
 

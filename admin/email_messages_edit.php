@@ -59,10 +59,6 @@ if (!$validData) {
   #**************************************************************************
   $mailMessagesQ = new MailMessagesQuery();
   $mailMessagesQ->connect_e();
-  if ($mailMessagesQ->errorOccurred()) {
-    $mailMessagesQ->close();
-    displayErrorPage($mailMessagesQ);
-  }
   if (!$mailMessagesQ->update($MailMessages)) {
     $mailMessagesQ->close();
     displayErrorPage($mailMessagesQ);

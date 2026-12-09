@@ -31,7 +31,9 @@ class BiblioQuery extends Query
 
     function __construct()
     {
-        new Query();
+        // [SONAR php:S1848] SEBELUM: `new Query();` membuat objek lalu dibuang.
+        // SESUDAH: panggil konstruktor induk secara eksplisit.
+        parent::__construct();
         $this->_loc = new Localize(OBIB_LOCALE, "classes");
         $this->_fieldsInBiblio = array(
             '100a' => 'author',
@@ -424,19 +426,13 @@ class BiblioQuery extends Query
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING | SMELL 12] SEBELUM: DELETE dirakit dengan mkSQL().
+    // SESUDAH: diteruskan ke BiblioDeleteRepository (prepared statement).
     function delete($bibid)
     {
-        $genreRepo = new BiblioGenreRepository();
-        $genreRepo->deleteByBibid($bibid);
-        if (BiblioDb::tableExists('biblio_recommendation')) {
-            BiblioDb::execute("DELETE FROM biblio_recommendation WHERE bibid = ?", array((int) $bibid));
-        }
-        $sql = $this->mkSQL("delete from biblio_field where bibid = %N ", $bibid);
-        if (!$this->_query($sql, $this->_loc->getText("biblioQueryDeleteErr"))) {
-            return false;
-        }
-        $sql = $this->mkSQL("delete from biblio where bibid = %N ", $bibid);
-        return $this->_query($sql, $this->_loc->getText("biblioQueryDeleteErr"));
+        require_once("../classes/BiblioDeleteRepository.php");
+        (new BiblioDeleteRepository())->delete((int) $bibid);
+        return true;
     }
 
 }

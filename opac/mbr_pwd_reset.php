@@ -28,10 +28,15 @@
   #****************************************************************************
   #*  Validate data
   #****************************************************************************
-  $mbrid = $_POST["mbrid"];
+  // [RE-ENGINEERING C3 | PERBAIKAN BUG 16]
+  // SEBELUM : mbrid diambil dari $_POST. logincheck.php hanya mengecek
+  //           GET *atau* POST, jadi ?mbrid=<milik sendiri> di URL + mbrid
+  //           anggota lain di form bisa mengganti sandi anggota lain.
+  // SESUDAH : mbrid SELALU diambil dari session anggota yang sedang login.
+  $mbrid = (int) $_SESSION["mbrid"];
 
   $mbr = new Member();
-  $mbr->setMbrid($_POST["mbrid"]);
+  $mbr->setMbrid($mbrid);
   $mbr->setPwd($_POST["pwd"]);
   $_POST["pwd"] = $mbr->getPwd();
   $mbr->setPwdRepeat($_POST["pwdRepeat"]);
@@ -47,7 +52,7 @@
     $pageErrors["pwdError"] = $mbr->getPwdError();
     $_SESSION["pageErrors"] = $pageErrors;
     $_SESSION["postVars"] = $_POST;
-    header("Location: ../opac/mbr_pwd_reset_form.php?mbrid=$mbrid");
+    header("Location: ../opac/mbr_pwd_reset_form.php?mbrid=" . urlencode((string) $mbrid));
     exit();
   }
 

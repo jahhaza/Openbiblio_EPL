@@ -26,7 +26,7 @@ if (isset($_GET["lookup"])) {
     $helpPage = "opacLookup";
 }
 if (isset($_GET["msg"])) {
-    $msg = "<font class=\"error\">" . H($_GET["msg"]) . "</font><br><br>";
+    $msg = "<span class=\"error\">" . H($_GET["msg"]) . "</span><br><br>";
 } else {
     $msg = "";
 }
@@ -47,8 +47,8 @@ require_once ("../shared/header_opac.php");
                 </th>
 		</tr>
 		<tr>
-			<td style="white-space: nowrap;" class="primary"><select
-				name="searchType">
+			<td style="white-space: nowrap;" class="primary"><label for="searchType" class="sr-only"><?php echo $loc->getText("opac_SearchTitle"); ?></label><select
+				name="searchType" id="searchType">
 					<option value="keyword" selected>
                         <?php echo $loc->getText("opac_Keyword"); ?>
                     
@@ -85,7 +85,7 @@ require_once ("../shared/header_opac.php");
 			
 			
 			
-			</select> <input type="text" name="searchText" size="30"
+			</select> <label for="searchText" class="sr-only"><?php echo $loc->getText("opac_Search"); ?></label><input type="text" name="searchText" id="searchText" size="30"
 				maxlength="256"> <input type="hidden" name="sortBy" value="default">
 				<input type="hidden" name="tab" value="<?php echo H($tab); ?>"> <input
 				type="hidden" name="lookup" value="<?php echo H($lookup); ?>"> <input
@@ -107,7 +107,7 @@ require_once ("../shared/header_opac.php");
                 </th>
 		</tr>
 		<tr>
-			<td style="white-space: nowrap;" class="primary"><font class="small">
+			<td style="white-space: nowrap;" class="primary"><span class="small">
 					<script type="text/javascript">
                         function selectAll(ident) {
                             var checkBoxes = document.getElementsByName(ident);
@@ -119,10 +119,10 @@ require_once ("../shared/header_opac.php");
                                 }
                             }
                         }
-                    </script> <input type="checkbox" name="selectall"
-					value="select_all" onclick="selectAll('collec[]');"><b>
+                    </script> <input type="checkbox" name="selectall" id="selectallColl"
+					value="select_all" onclick="selectAll('collec[]');"><label for="selectallColl"><b>
                         <?php echo $loc->getText("opac_SearchInvert"); ?>
-					</b><br>
+					</b></label><br>
 
                     <?php
                     $dmQ = new DmQuery();
@@ -130,15 +130,17 @@ require_once ("../shared/header_opac.php");
                     $dms = $dmQ->get("collection_dm");
                     $dmQ->close();
                     foreach ($dms as $dm) {
-                        echo '<input type="checkbox" value="' . $dm->getCode() . '" name="collec[]"> ' . H($dm->getDescription()) . "<br>\n";
+                        $cbId = 'collec_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $dm->getCode());
+                        echo '<input type="checkbox" id="' . H($cbId) . '" value="' . H($dm->getCode()) . '" name="collec[]"> <label for="' . H($cbId) . '">' . H($dm->getDescription()) . "</label><br>
+";
                     }
                     ?>
-                    </font></td>
-			<td style="white-space: nowrap;" valign="top" class="primary"><font
-				class="small"> <input type="checkbox" name="selectall"
-					value="select_all" onclick="selectAll('material[]');"><b>
+                    </span></td>
+			<td style="white-space: nowrap;" valign="top" class="primary"><span
+				class="small"> <input type="checkbox" name="selectall" id="selectallMaterial"
+					value="select_all" onclick="selectAll('material[]');"><label for="selectallMaterial"><b>
                         <?php echo $loc->getText("opac_SearchInvert"); ?>
-                    </b><br>
+                    </b></label><br>
 
                     <?php
                     $dmQ = new DmQuery();
@@ -146,11 +148,13 @@ require_once ("../shared/header_opac.php");
                     $dms = $dmQ->get("material_type_dm");
                     $dmQ->close();
                     foreach ($dms as $dm) {
-                        echo '<input type="checkbox" value="' . $dm->getCode() . '" name="material[]"> ' . H($dm->getDescription()) . "<br>\n";
+                        $cbId = 'material_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $dm->getCode());
+                        echo '<input type="checkbox" id="' . H($cbId) . '" value="' . H($dm->getCode()) . '" name="material[]"> <label for="' . H($cbId) . '">' . H($dm->getDescription()) . "</label><br>
+";
                     }
                     ?>
 
-                </font></td>
+                </span></td>
 		</tr>
 	</table>
 </form>

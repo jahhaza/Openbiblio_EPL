@@ -19,15 +19,7 @@
 
   $themeQ = new ThemeQuery();
   $themeQ->connect_e();
-  if ($themeQ->errorOccurred()) {
-    $themeQ->close();
-    displayErrorPage($themeQ);
-  }
   $themeQ->execSelect();
-  if ($themeQ->errorOccurred()) {
-    $themeQ->close();
-    displayErrorPage($themeQ);
-  }
 
 ?>
 

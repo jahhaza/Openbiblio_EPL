@@ -74,10 +74,6 @@
   #**************************************************************************
   $staffQ = new StaffQuery();
   $staffQ->connect_e();
-  if ($staffQ->errorOccurred()) {
-    $staffQ->close();
-    displayErrorPage($staffQ);
-  }
   $staff->setUserid($staffQ->insert($staff));
   if ($staff->getUserid() == Null) {
     $staffQ->close();

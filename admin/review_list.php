@@ -51,7 +51,7 @@ require_once("../shared/header.php");
 <?php echo mgmtFlash($flashMsg); ?>
 
 <?php if ($loadError) { ?>
-  <p><font class="error"><?php echo $loc->getText("reviewErrLoad"); ?></font></p>
+  <p><span class="error"><?php echo $loc->getText("reviewErrLoad"); ?></span></p>
 <?php } else { ?>
 
 <p>
@@ -95,7 +95,7 @@ require_once("../shared/header.php");
       <?php } else { ?>
         <a href="../shared/biblio_view.php?bibid=<?php echo HURL($review["bibid"]); ?>" class="<?php echo H($row_class); ?>"><?php echo H($review["title"]); ?></a>
         <?php if ($review["author"] != "") { ?>
-          <br><font class="small"><?php echo H($review["author"]); ?></font>
+          <br><span class="small"><?php echo H($review["author"]); ?></span>
         <?php } ?>
       <?php } ?>
     </td>
@@ -104,13 +104,13 @@ require_once("../shared/header.php");
         <?php echo $loc->getText("reviewMemberMissing", array("id" => $review["mbrid"])); ?>
       <?php } else { ?>
         <?php echo H($review["first_name"] . " " . $review["last_name"]); ?>
-        <br><font class="small"><?php echo H($review["barcode_nmbr"]); ?></font>
+        <br><span class="small"><?php echo H($review["barcode_nmbr"]); ?></span>
       <?php } ?>
     </td>
     <td valign="top" class="<?php echo H($row_class); ?>"><?php echo H(str_repeat("*", (int) $review["rating"])); ?> (<?php echo H($review["rating"]); ?>/5)</td>
     <td valign="top" class="<?php echo H($row_class); ?>">
       <?php if ($review["review_text"] === null || $review["review_text"] === "") { ?>
-        <font class="small"><?php echo $loc->getText("reviewRatingOnly"); ?></font>
+        <span class="small"><?php echo $loc->getText("reviewRatingOnly"); ?></span>
       <?php } else { ?>
         <?php echo nl2br(H($review["review_text"])); ?>
       <?php } ?>
@@ -118,7 +118,7 @@ require_once("../shared/header.php");
     <td valign="top" class="<?php echo H($row_class); ?>">
       <?php echo mgmtStatusBadge("review", $review["status"], $loc->getText("reviewStatus_" . $review["status"])); ?>
       <?php if (!empty($review["last_change_username"])) { ?>
-        <br><font class="small"><?php echo $loc->getText("reviewBy"); ?> <?php echo H($review["last_change_username"]); ?></font>
+        <br><span class="small"><?php echo $loc->getText("reviewBy"); ?> <?php echo H($review["last_change_username"]); ?></span>
       <?php } ?>
     </td>
     <td valign="top" class="<?php echo H($row_class); ?>" style="white-space: nowrap;">

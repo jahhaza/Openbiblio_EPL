@@ -59,7 +59,7 @@ require_once("../shared/header.php");
 <?php echo mgmtFlash($flashMsg); ?>
 
 <?php if ($loadError) { ?>
-  <p><font class="error"><?php echo $loc->getText("feedbackErrLoad"); ?></font></p>
+  <p><span class="error"><?php echo $loc->getText("feedbackErrLoad"); ?></span></p>
 <?php } else { ?>
 
 <!-- Summary -->
@@ -84,7 +84,7 @@ require_once("../shared/header.php");
         <?php echo $loc->getText("feedbackNoRatings"); ?>
       <?php } else { ?>
         <?php echo H(number_format($summary[$type]["avg_rating"], 1)); ?> / 5
-        <font class="small">(<?php echo $loc->getText("feedbackRatingCount", array("count" => $summary[$type]["rated"])); ?>)</font>
+        <span class="small">(<?php echo $loc->getText("feedbackRatingCount", array("count" => $summary[$type]["rated"])); ?>)</span>
       <?php } ?>
     </td>
   </tr>
@@ -146,7 +146,7 @@ require_once("../shared/header.php");
         <?php echo $loc->getText("feedbackMemberMissing", array("id" => $item["mbrid"])); ?>
       <?php } else { ?>
         <?php echo H($item["first_name"] . " " . $item["last_name"]); ?>
-        <br><font class="small"><?php echo H($item["barcode_nmbr"]); ?></font>
+        <br><span class="small"><?php echo H($item["barcode_nmbr"]); ?></span>
       <?php } ?>
     </td>
     <td valign="top" class="<?php echo H($row_class); ?>">
@@ -156,7 +156,7 @@ require_once("../shared/header.php");
     <td valign="top" class="<?php echo H($row_class); ?>">
       <?php echo mgmtStatusBadge("feedback", $item["status"], $loc->getText("feedbackStatus_" . $item["status"])); ?>
       <?php if ($item["feedback_type"] === "question" && $item["staff_reply"] !== null) { ?>
-        <br><font class="small"><?php echo $loc->getText("feedbackReplied"); ?></font>
+        <br><span class="small"><?php echo $loc->getText("feedbackReplied"); ?></span>
       <?php } ?>
     </td>
   </tr>

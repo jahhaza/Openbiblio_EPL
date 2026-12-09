@@ -30,10 +30,6 @@
   // Check to see if this member already has the item checked out.
   $copyQ = new BiblioCopyQuery();
   $copyQ->connect();
-  if ($copyQ->errorOccurred()) {
-    $copyQ->close();
-    displayErrorPage($copyQ);
-  }
   $copy = $copyQ->queryByBarcode($barcode);
   if (!$copy) {
     $copyQ->close();
@@ -68,10 +64,6 @@
   // we need to also insert into status history table
   $holdQ = new BiblioHoldQuery();
   $holdQ->connect();
-  if ($holdQ->errorOccurred()) {
-    $holdQ->close();
-    displayErrorPage($holdQ);
-  }
   $rc = $holdQ->insert($mbrid,$barcode);
   if (!$rc) {
     $holdQ->close();

@@ -31,15 +31,7 @@
     include_once("../functions/errorFuncs.php");
     $staffQ = new StaffQuery();
     $staffQ->connect_e();
-    if ($staffQ->errorOccurred()) {
-      $staffQ->close();
-      displayErrorPage($staffQ);
-    }
     $staffQ->execSelect($postVars["userid"]);
-    if ($staffQ->errorOccurred()) {
-      $staffQ->close();
-      displayErrorPage($staffQ);
-    }
     $staff = $staffQ->fetchStaff();
     $postVars["last_name"] = $staff->getLastName();
     $postVars["first_name"] = $staff->getFirstName();

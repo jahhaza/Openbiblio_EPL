@@ -33,15 +33,7 @@
     #****************************************************************************
     $fieldQ = new BiblioFieldQuery();
     $fieldQ->connect_e();
-    if ($fieldQ->errorOccurred()) {
-      $fieldQ->close();
-      displayErrorPage($fieldQ);
-    }
     $field = $fieldQ->doQuery($bibid,$fieldid);
-    if ($fieldQ->errorOccurred()) {
-      $fieldQ->close();
-      displayErrorPage($fieldQ);
-    }
     $fieldQ->close();
 
     $postVars["bibid"] = $bibid;

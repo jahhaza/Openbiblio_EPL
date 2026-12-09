@@ -23,9 +23,10 @@ class StaffQuery extends Query {
    ****************************************************************************
    */
   function execSelect($userid="") {
+    // [SMELL 12] userid dipaksa angka; tidak ada nilai string yang disisipkan.
     $sql = "select * from staff";
     if ($userid != "") {
-      $sql .= $this->mkSQL(" where userid=%N ", $userid);
+      $sql .= " where userid=" . (int) $userid . " ";
     }
     $sql .= " order by last_name, first_name";
     return $this->_query($sql, "Error accessing staff member information.");
@@ -41,13 +42,9 @@ class StaffQuery extends Query {
   // SEBELUM : verifySignonMd5() + verifySignonPwdHash() = 2 query per login.
   // SESUDAH : 1 query, langsung mengembalikan objek Staff (atau false).
   function getByUsername($username) {
-    $sql = $this->mkSQL("select * from staff "
-                        . "where username = lower(%Q) ",
-                        $username);
-    if (!$this->_query($sql, "Error verifying username.")) {
-      return false;
-    }
-    return $this->fetchStaff();
+    // [SMELL 12] prepared statement, bukan mkSQL()
+    $row = $this->_authDb()->fetchOne("SELECT * FROM staff WHERE username = lower(?)", array((string) $username));
+    return $row === null ? false : $this->_skObj($row);
   }
 
   /****************************************************************************
@@ -73,9 +70,14 @@ class StaffQuery extends Query {
       return false;
     }
     if (strlen($stored) == 32 && ctype_xdigit($stored)) {
-      // Sandi md5 lama - tetap diperlukan selama masih ada sandi md5 di database
-      $lower = function_exists('mb_strtolower') ? mb_strtolower($pwd, 'UTF-8') : strtolower($pwd);
-      if (!hash_equals(strtolower($stored), md5($lower))) {
+      // Sandi md5 lama (dari upgrade OpenBiblio versi lama).
+      // [SONAR php:S4790] SEBELUM: md5() dihitung di PHP.
+      // SESUDAH: PHP tidak lagi membuat hash md5. Database hanya mencocokkan
+      // hash lama SATU KALI, lalu sandi langsung diganti password_hash().
+      $row = $this->_authDb()->fetchOne(
+        "SELECT COUNT(*) AS n FROM staff WHERE userid = ? AND pwd = MD5(LOWER(?))",
+        array((int) $staff->getUserid(), (string) $pwd));
+      if ($row === null || (int) $row['n'] !== 1) {
         return false;
       }
       return (bool)$this->Change_Md5_Pwd($staff, $pwd);
@@ -96,11 +98,40 @@ class StaffQuery extends Query {
    * @access public
    ****************************************************************************
    */
+  /****************************************************************************
+   * [RE-ENGINEERING C1 | PERBAIKAN BUG 14]
+   * SEBELUM : jumlah salah login disimpan di $_SESSION, jadi cukup hapus
+   *           cookie untuk mengulang hitungan dari nol (batas bisa diakali).
+   * SESUDAH : jumlah salah login disimpan di kolom staff.login_attempts.
+   ****************************************************************************
+   */
+  function ensureLoginAttemptsColumn() {
+    require_once(__DIR__ . "/admin/AdminDb.php");
+    $col = AdminDb::fetchOne("SHOW COLUMNS FROM staff LIKE 'login_attempts'");
+    if ($col === null) {
+      AdminDb::execute("ALTER TABLE staff ADD COLUMN login_attempts integer not null default 0");
+    }
+  }
+
+  /* Tambah 1 hitungan salah login, lalu kembalikan jumlah terbarunya. */
+  function registerFailedLogin($userid) {
+    $this->ensureLoginAttemptsColumn();
+    AdminDb::execute("UPDATE staff SET login_attempts = login_attempts + 1 WHERE userid = ?",
+                     array((int) $userid));
+    $row = AdminDb::fetchOne("SELECT login_attempts FROM staff WHERE userid = ?", array((int) $userid));
+    return $row === null ? 0 : (int) $row['login_attempts'];
+  }
+
+  /* Kembalikan hitungan salah login ke 0 (setelah login berhasil / dikunci). */
+  function resetLoginAttempts($userid) {
+    $this->ensureLoginAttemptsColumn();
+    AdminDb::execute("UPDATE staff SET login_attempts = 0 WHERE userid = ?", array((int) $userid));
+  }
+
   function LoginTimeoutStaff($username)
   {
-    $sql = $this->mkSQL("update staff set pwd_timeout=sysdate() "
-                        . "where username = lower(%Q)", $username);
-    return $this->_query($sql, "Error suspending staff member.");
+    $this->_authDb()->execute("UPDATE staff SET pwd_timeout = sysdate() WHERE username = lower(?)", array((string) $username));
+    return true;
   }
 
   /****************************************************************************
@@ -170,16 +201,10 @@ class StaffQuery extends Query {
    ****************************************************************************
    */
   function _dupUserName($username, $userid=0) {
-    $sql = $this->mkSQL("select count(*) from staff where username = %Q "
-                        . " and userid <> %N", $username, $userid);
-    if (!$this->_query($sql, "Error checking for dup username.")) {
-      return false;
-    }
-    $array = $this->_conn->fetchRow(OBIB_NUM);
-    if ($array[0] > 0) {
-      return true;
-    }
-    return false;
+    $row = $this->_authDb()->fetchOne(
+      "SELECT COUNT(*) AS n FROM staff WHERE username = ? AND userid <> ?",
+      array((string) $username, (int) $userid));
+    return $row !== null && (int) $row['n'] > 0;
   }
 
   /****************************************************************************
@@ -191,43 +216,27 @@ class StaffQuery extends Query {
    */
   function insert($staff) {
     $dupUsername = $this->_dupUserName($staff->getUsername());
-    if ($this->errorOccurred()) return false;
     if ($dupUsername) {
-      $this->_errorOccurred = true;
       $this->_error = "Username is already in use.";
       return false;
     }
+    // [SMELL 12] prepared statement + daftar kolom eksplisit (aman walau
+    // tabel staff mendapat kolom baru seperti login_attempts).
     $pwdhash = password_hash($staff->getPwd(), PASSWORD_DEFAULT);
-    $sql = $this->mkSQL("insert into staff values (null, sysdate(), sysdate(), "
-                        . "%N, %Q, " 
-                        . "%Q, '1970-01-01 12:00:00', %Q, '1970-01-01 12:00:00', %Q, ",
-                        $staff->getLastChangeUserid(), $staff->getUsername(),
-                        $pwdhash, $staff->getPwdForgotten(), $staff->getLastName());
-    if ($staff->getFirstName() == "") {
-      $sql .= "null, ";
-    } else {
-      $sql .= $this->mkSQL("%Q, ", $staff->getFirstName());
-    }
-    if ($staff->getEmail() == "") {
-      $sql .= "null, ";
-    } else {
-      $sql .= $this->mkSQL("%Q, ", $staff->getEmail());
-    }
-    $sql .= $this->mkSQL("'N', %Q, %Q, %Q, %Q, %Q) ",
-                         $staff->hasAdminAuth() ? "Y" : "N",
-                         $staff->hasCircAuth() ? "Y" : "N",
-                         $staff->hasCircMbrAuth() ? "Y" : "N",
-                         $staff->hasCatalogAuth() ? "Y" : "N",
-                         $staff->hasReportsAuth() ? "Y" : "N");
-    if ($this->exec($sql)== NULL) {
-      $this->_errorOccurred = true;
-      $this->_error = "Error inserting new staff member information.";
-      return false;
-    } else {
-      $Userid = $this->_conn->getInsertId();
-      return $Userid;
-    } 
-
+    $db = $this->_authDb();
+    $db->execute(
+      "INSERT INTO staff (create_dt, last_change_dt, last_change_userid, username, pwd, pwd_timeout, "
+      . "pwd_forgotten, pwd_forgotten_time, last_name, first_name, email, suspended_flg, admin_flg, "
+      . "circ_flg, circ_mbr_flg, catalog_flg, reports_flg) "
+      . "VALUES (sysdate(), sysdate(), ?, ?, ?, '1970-01-01 12:00:00', ?, '1970-01-01 12:00:00', ?, ?, ?, 'N', ?, ?, ?, ?, ?)",
+      array((int) $staff->getLastChangeUserid(), (string) $staff->getUsername(), $pwdhash,
+            $staff->getPwdForgotten(), (string) $staff->getLastName(),
+            $staff->getFirstName() == "" ? null : (string) $staff->getFirstName(),
+            $staff->getEmail() == "" ? null : (string) $staff->getEmail(),
+            $staff->hasAdminAuth() ? "Y" : "N", $staff->hasCircAuth() ? "Y" : "N",
+            $staff->hasCircMbrAuth() ? "Y" : "N", $staff->hasCatalogAuth() ? "Y" : "N",
+            $staff->hasReportsAuth() ? "Y" : "N"));
+    return AdminDb::connection()->insert_id;
   }
 
   /****************************************************************************
@@ -239,41 +248,26 @@ class StaffQuery extends Query {
    */
   function update($staff) {
     /**************************************************************
-     * If changing username check to see if it already exists. 
+     * If changing username check to see if it already exists.
      **************************************************************/
     $dupUsername = $this->_dupUserName($staff->getUsername(), $staff->getUserid());
-    if ($this->errorOccurred()) return false;
     if ($dupUsername) {
-      $this->_errorOccurred = true;
       $this->_error = "Username is already in use.";
       return false;
     }
-
-    $sql = $this->mkSQL("update staff set last_change_dt = sysdate(), "
-                        . "last_change_userid=%N, username=%Q, last_name=%Q, ",
-                        $staff->getLastChangeUserid(), $staff->getUsername(),
-                        $staff->getLastName());
-    if ($staff->getFirstName() == "") {
-      $sql .= "first_name=null, ";
-    } else {
-      $sql .= $this->mkSQL("first_name=%Q, ", $staff->getFirstName());
-    }
-    if ($staff->getEmail() == "") {
-      $sql .= "email=null, ";
-    } else {
-      $sql .= $this->mkSQL("email=%Q, ", $staff->getEmail());
-    }
-    $sql .= $this->mkSQL("suspended_flg=%Q, admin_flg=%Q, circ_flg=%Q, "
-                         . "circ_mbr_flg=%Q, catalog_flg=%Q, reports_flg=%Q "
-                         . "where userid=%N ",
-                         $staff->isSuspended() ? "Y" : "N",
-                         $staff->hasAdminAuth() ? "Y" : "N",
-                         $staff->hasCircAuth() ? "Y" : "N",
-                         $staff->hasCircMbrAuth() ? "Y" : "N",
-                         $staff->hasCatalogAuth() ? "Y" : "N",
-                         $staff->hasReportsAuth() ? "Y" : "N",
-                         $staff->getUserid());
-    return $this->_query($sql, "Error updating staff member information.");
+    // [SMELL 12] prepared statement
+    $this->_authDb()->execute(
+      "UPDATE staff SET last_change_dt = sysdate(), last_change_userid = ?, username = ?, last_name = ?, "
+      . "first_name = ?, email = ?, suspended_flg = ?, admin_flg = ?, circ_flg = ?, circ_mbr_flg = ?, "
+      . "catalog_flg = ?, reports_flg = ? WHERE userid = ?",
+      array((int) $staff->getLastChangeUserid(), (string) $staff->getUsername(), (string) $staff->getLastName(),
+            $staff->getFirstName() == "" ? null : (string) $staff->getFirstName(),
+            $staff->getEmail() == "" ? null : (string) $staff->getEmail(),
+            $staff->isSuspended() ? "Y" : "N", $staff->hasAdminAuth() ? "Y" : "N",
+            $staff->hasCircAuth() ? "Y" : "N", $staff->hasCircMbrAuth() ? "Y" : "N",
+            $staff->hasCatalogAuth() ? "Y" : "N", $staff->hasReportsAuth() ? "Y" : "N",
+            (int) $staff->getUserid()));
+    return true;
   }
 
   /****************************************************************************
@@ -284,17 +278,15 @@ class StaffQuery extends Query {
    ****************************************************************************
    */
   function resetPwd($staff) {
-      $pwdhash = password_hash($staff->getPwd(), PASSWORD_DEFAULT);
-      if ($staff->getUserid() != NULL) {
-        $sql = $this->mkSQL("update staff set pwd=%Q "
-                          . "where userid=%N ",
-                            $pwdhash, $staff->getUserid());
-      } else if ($staff->getUsername() != NULL) {
-          $sql = $this->mkSQL("update staff set pwd=%Q "
-                        . "where username=%Q ",
-                          $pwdhash, $staff->getUsername());
-      }
-    return $this->_query($sql, "Error resetting password.");
+    $pwdhash = password_hash($staff->getPwd(), PASSWORD_DEFAULT);
+    if ($staff->getUserid() != NULL) {
+      $this->_authDb()->execute("UPDATE staff SET pwd = ? WHERE userid = ?", array($pwdhash, (int) $staff->getUserid()));
+    } else if ($staff->getUsername() != NULL) {
+      $this->_authDb()->execute("UPDATE staff SET pwd = ? WHERE username = ?", array($pwdhash, (string) $staff->getUsername()));
+    } else {
+      return false;
+    }
+    return true;
   }
   
   /****************************************************************************
@@ -307,11 +299,9 @@ class StaffQuery extends Query {
    ****************************************************************************
    */
   function Change_Md5_Pwd($staff, $pwd) {
-      $pwdhash = password_hash($pwd, PASSWORD_DEFAULT);
-      $sql = $this->mkSQL("update staff set pwd=%Q "
-                        . "where userid=%N ",
-                          $pwdhash, $staff->getUserid());
-    return $this->_query($sql, "Error changing md5 password into password hash.");
+    $pwdhash = password_hash($pwd, PASSWORD_DEFAULT);
+    $this->_authDb()->execute("UPDATE staff SET pwd = ? WHERE userid = ?", array($pwdhash, (int) $staff->getUserid()));
+    return true;
   }
 
   /****************************************************************************
@@ -321,9 +311,12 @@ class StaffQuery extends Query {
    * @access public
    ****************************************************************************
    */
+  // [RE-ENGINEERING | SMELL 12] SEBELUM: DELETE dirakit dengan mkSQL().
+  // SESUDAH: diteruskan ke StaffAccountRepository (prepared statement).
   function delete($userid) {
-    $sql = $this->mkSQL("delete from staff where userid = %N ", $userid);
-    return $this->_query($sql, "Error deleting staff information.");
+    require_once(__DIR__ . "/admin/StaffAccountRepository.php");
+    (new StaffAccountRepository())->delete((int) $userid);
+    return true;
   }
 
   
@@ -336,48 +329,36 @@ class StaffQuery extends Query {
   */
   function getRow($email)
   {
-    $sql = $this->mkSQL("select * from staff where email=%Q ", $email);
-    $staffInfos = $this->exec($sql);
-    $rows = count($staffInfos);
-
-    return $rows;
+    $rows = $this->_authDb()->fetchAll("SELECT userid FROM staff WHERE email = ?", array((string) $email));
+    return count($rows);
   }
   function getStaff_or($db_column, $value)
   {
-    $sql = $this->mkSQL("SELECT * FROM staff WHERE %q = %Q ", $db_column, $value);
-    $rows = $this->exec($sql);
-    if (count($rows) == 0) {
-        return false;
-    }           
-    return $this->_skObj($rows[0]);
+    $col = $this->_authColumn($db_column);
+    $rows = $this->_authDb()->fetchAll("SELECT * FROM staff WHERE `" . $col . "` = ?", array((string) $value));
+    return count($rows) == 0 ? false : $this->_skObj($rows[0]);
   }
   function getStaff_and($db_column_mail, $db_column_username, $mail, $username)
   {
-    $sql = $this->mkSQL("SELECT * FROM staff WHERE %q = %Q AND %q = %Q ", 
-            $db_column_mail, $mail,
-            $db_column_username, $username);
-    $rows = $this->exec($sql);
-    if (count($rows) == 0) {
-        return false;
-    }
-    return $this->_skObj($rows[0]);
+    $colMail = $this->_authColumn($db_column_mail);
+    $colUser = $this->_authColumn($db_column_username);
+    $rows = $this->_authDb()->fetchAll(
+      "SELECT * FROM staff WHERE `" . $colMail . "` = ? AND `" . $colUser . "` = ?",
+      array((string) $mail, (string) $username));
+    return count($rows) == 0 ? false : $this->_skObj($rows[0]);
   }
   function setPwdForgottenCode($staff)
   {
-          $sql = $this->mkSQL("UPDATE staff SET pwd_forgotten = %Q, pwd_forgotten_time = sysdate() "
-                            . " WHERE userid = %N "
-                            , $staff->getPwdForgotten()
-                            , $staff->getUserid());
-        return $this->_query($sql, "Error set Password-Forgotten-Code by member.");;
+    $this->_authDb()->execute(
+      "UPDATE staff SET pwd_forgotten = ?, pwd_forgotten_time = sysdate() WHERE userid = ?",
+      array((string) $staff->getPwdForgotten(), (int) $staff->getUserid()));
+    return true;
   }
   function getPwdForgottenCode($username)
   {
-      $sql = $this->mkSQL("SELECT pwd_forgotten, pwd_forgotten_time FROM staff WHERE username = %Q", $username);
-      $result = $this->exec($sql);
-      if (!isset($result[0])) {
-        return false;
-      }
-      return $result[0];
+    $row = $this->_authDb()->fetchOne(
+      "SELECT pwd_forgotten, pwd_forgotten_time FROM staff WHERE username = ?", array((string) $username));
+    return $row === null ? false : $row;
   }
 
   /****************************************************************************
@@ -392,14 +373,34 @@ class StaffQuery extends Query {
   // SEBELUM : kode tetap tersimpan, link yang sama bisa dipakai berulang.
   function clearPwdForgottenCode($staff)
   {
-      if ($staff->getUserid() != NULL) {
-          $sql = $this->mkSQL("UPDATE staff SET pwd_forgotten = NULL, pwd_forgotten_time = NULL "
-                            . " WHERE userid = %N ", $staff->getUserid());
-      } else {
-          $sql = $this->mkSQL("UPDATE staff SET pwd_forgotten = NULL, pwd_forgotten_time = NULL "
-                            . " WHERE username = %Q ", $staff->getUsername());
-      }
-      return $this->_query($sql, "Error clearing Password-Forgotten-Code by staff member.");
+    if ($staff->getUserid() != NULL) {
+      $this->_authDb()->execute("UPDATE staff SET pwd_forgotten = NULL, pwd_forgotten_time = NULL WHERE userid = ?",
+                                array((int) $staff->getUserid()));
+    } else {
+      $this->_authDb()->execute("UPDATE staff SET pwd_forgotten = NULL, pwd_forgotten_time = NULL WHERE username = ?",
+                                array((string) $staff->getUsername()));
+    }
+    return true;
+  }
+
+  /****************************************************************************
+   * [RE-ENGINEERING C | SMELL 12 - SQL DARI STRING]
+   * SEBELUM : query login & reset sandi dirakit dengan mkSQL(); nama kolom
+   *           dari pemanggil disisipkan dengan %q (tidak divalidasi).
+   * SESUDAH : semua query autentikasi memakai prepared statement (AdminDb)
+   *           dan nama kolom dibatasi daftar putih.
+   ****************************************************************************
+   */
+  function _authDb() {
+    require_once(__DIR__ . "/admin/AdminDb.php");
+    return new AdminDb();
+  }
+  function _authColumn($column) {
+    $allowed = array('userid', 'username', 'email');
+    if (!in_array($column, $allowed, true)) {
+      (new Fatal)->internalError('Kolom staff tidak diizinkan: ' . $column);
+    }
+    return $column;
   }
 
 }

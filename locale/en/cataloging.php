@@ -268,4 +268,10 @@ $trans["PicUploadNoValidPicture"]         = "\$text = 'File does not contain a v
 $trans["PicUploadNoFile"]                 = "\$text = 'No file was specified!\n';";
 $trans["PicUploadNoTmp"]                  = "\$text = 'Something went wrong with the upload! Is the \'upload_max_filesize\' value in PHP too low?\n';";
 
+
+// [RE-ENGINEERING] pesan untuk perbaikan bug CSRF/hapus data
+$trans["csrfInvalid"] = "\$text = 'The form has expired. Please open the page again and retry.';";
+$trans["biblioDelErrNotFound"] = "\$text = 'Bibliography not found.';";
+$trans["biblioDelErrHasCopies"] = "\$text = 'This bibliography still has copies or hold requests. Delete them first.';";
+$trans["biblioDelErrFailed"] = "\$text = 'The bibliography could not be deleted. Please try again.';";
 ?>

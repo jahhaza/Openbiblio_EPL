@@ -106,10 +106,6 @@ function insertBiblio($biblio) {
   
   $biblioQ = new BiblioQuery();
   $biblioQ->connect_e();
-  if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-  }
   $bibid = $biblioQ->insert($biblio);
   if (!$bibid) {
     $biblioQ->close();

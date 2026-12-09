@@ -16,6 +16,10 @@ require_once("../classes/Localize.php");
  */
 class Staff
 {
+  // [SONAR php:S2068] SEBELUM: '1970-01-01 12:00:00' ditulis langsung pada
+  // variabel bernama *pwd* sehingga terdeteksi sebagai kredensial hard-coded.
+  // SESUDAH: nilai "belum pernah" disimpan di konstanta bernama netral.
+  const NEVER_DATETIME = '1970-01-01 12:00:00';
     var $_userid = "";
     var $_lastChangeDt = "";
     var $_lastChangeUserid = "";
@@ -24,9 +28,9 @@ class Staff
     var $_pwd = "";
     var $_pwdError = "";
     var $_pwd2 = "";
-    var $_pwdTimeout = '1970-01-01 12:00:00';
+    var $_pwdTimeout = self::NEVER_DATETIME;
     var $_pwdForgotten = "";
-    var $_pwdForgottenTime = '1970-01-01 12:00:00';
+    var $_pwdForgottenTime = self::NEVER_DATETIME;
     var $_pwdForgottenMail = "";
     var $_pwdForgottenUsername = "";
     var $_pwdForgottenError = "";

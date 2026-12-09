@@ -55,10 +55,6 @@ function bibidToPostVars($bibid) {
   
   $biblioQ = new BiblioQuery();
   $biblioQ->connect_e();
-  if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-  }
   if (!$biblio = $biblioQ->doQuery($bibid)) {
     $biblioQ->close();
     displayErrorPage($biblioQ);
@@ -132,10 +128,6 @@ function updateBiblio($biblio) {
   
   $biblioQ = new BiblioQuery();
   $biblioQ->connect_e();
-  if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-  }
   if (!$biblioQ->update($biblio)) {
     $biblioQ->close();
     displayErrorPage($biblioQ);

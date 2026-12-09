@@ -50,10 +50,6 @@
   #**************************************************************************
   $copyQ = new BiblioCopyQuery();
   $copyQ->connect_e();
-  if ($copyQ->errorOccurred()) {
-    $copyQ->close();
-    displayErrorPage($copyQ);
-  }
   if (!$copyQ->checkin($massCheckin,$bibids,$copyids)) {
     $copyQ->close();
     displayErrorPage($copyQ);

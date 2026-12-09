@@ -24,7 +24,7 @@ class BiblioCopyQuery extends Query
 
     function __construct()
     {
-        new Query();
+        parent::__construct(); // [SONAR php:S1848] dulu: new Query(); (objek dibuang)
         $this->_loc = new Localize(OBIB_LOCALE, "classes");
     }
 
@@ -246,10 +246,7 @@ class BiblioCopyQuery extends Query
     {
         # checking for duplicate barcode number
         $dupBarcode = $this->_dupBarcode($copy->getBarcodeNmbr());
-        if ($this->errorOccurred())
-            return false;
         if ($dupBarcode) {
-            $this->_errorOccurred = true;
             $this->_error = $this->_loc->getText("biblioCopyQueryErr2", array("barcodeNmbr" => $copy->getBarcodeNmbr()));
             return false;
         }
@@ -286,10 +283,7 @@ class BiblioCopyQuery extends Query
     {
         # checking for duplicate barcode number
         $dupBarcode = $this->_dupBarcode($copy->getBarcodeNmbr(), $copy->getBibid(), $copy->getCopyid());
-        if ($this->errorOccurred())
-            return false;
         if ($dupBarcode) {
-            $this->_errorOccurred = true;
             $this->_error = $this->_loc->getText("biblioCopyQueryErr2", array("barcodeNmbr" => $copy->getBarcodeNmbr()));
             return false;
         }

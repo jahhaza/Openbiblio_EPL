@@ -31,10 +31,6 @@ $mbrName = $mbr->getFirstName() . " " . $mbr->getLastName();
 # ****************************************************************************
 $biblioQ = new BiblioSearchQuery();
 $biblioQ->connect_e();
-if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-}
 if (! $biblioQ->doQuery(OBIB_STATUS_OUT, $mbrid)) {
     $biblioQ->close();
     displayErrorPage($biblioQ);
@@ -47,15 +43,7 @@ $biblioQ->close();
 # ****************************************************************************
 $holdQ = new BiblioHoldQuery();
 $holdQ->connect_e();
-if ($holdQ->errorOccurred()) {
-    $holdQ->close();
-    displayErrorPage($holdQ);
-}
 $holdQ->queryByMbrid($mbrid);
-if ($holdQ->errorOccurred()) {
-    $holdQ->close();
-    displayErrorPage($holdQ);
-}
 $holdCount = $holdQ->getRowCount();
 $holdQ->close();
 

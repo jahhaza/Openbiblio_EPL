@@ -63,7 +63,7 @@ require_once("../shared/header.php");
 </h1>
 
 <?php foreach ($errors as $errorKey) { ?>
-  <p><font class="error"><?php echo $loc->getText($errorKey); ?></font></p>
+  <p><span class="error"><?php echo $loc->getText($errorKey); ?></span></p>
 <?php } ?>
 
 <form name="bookrequestform" method="POST" action="../admin/book_request_edit.php">
@@ -115,9 +115,9 @@ require_once("../shared/header.php");
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("bookRequestNewStatus"); ?></td>
+      <td class="primary" valign="top"><label for="br_status"><?php echo $loc->getText("bookRequestNewStatus"); ?></label></td>
       <td class="primary" valign="top">
-        <select name="status">
+        <select id="br_status" name="status">
           <option value="<?php echo H($request["status"]); ?>"<?php echo $selectedStatus === $request["status"] ? " selected" : ""; ?>>
             <?php echo $loc->getText("bookRequestStatus_" . $request["status"]); ?>
           </option>
@@ -128,14 +128,14 @@ require_once("../shared/header.php");
           <?php } ?>
         </select>
         <?php if (count($nextStatuses) == 0) { ?>
-          <br><font class="small"><?php echo $loc->getText("bookRequestFinal"); ?></font>
+          <br><span class="small"><?php echo $loc->getText("bookRequestFinal"); ?></span>
         <?php } ?>
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("bookRequestStaffNote"); ?></td>
+      <td class="primary" valign="top"><label for="br_staff_note"><?php echo $loc->getText("bookRequestStaffNote"); ?></label></td>
       <td class="primary" valign="top">
-        <textarea name="staff_note" rows="5" cols="50" maxlength="<?php echo H(BookRequestService::STAFF_NOTE_MAX_LENGTH); ?>"><?php echo H($staffNote); ?></textarea>
+        <textarea id="br_staff_note" name="staff_note" rows="5" cols="50" maxlength="<?php echo H(BookRequestService::STAFF_NOTE_MAX_LENGTH); ?>"><?php echo H($staffNote); ?></textarea>
       </td>
     </tr>
     <tr>
