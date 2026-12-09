@@ -27,8 +27,10 @@ class FatalHandler {
     $ref = strtoupper(bin2hex(random_bytes(4)));
     // [SONAR phpsecurity:S5145] baris baru dari input dibuang agar tidak bisa
     // memalsukan baris log baru (log injection).
-    $logDetail = str_replace(array("\r", "\n"), array('\r', '\n'), (string) $detail);
-    $logTrace = str_replace(array("\r", "\n"), ' | ', $this->backTraceText());
+    // filter_var(FILTER_SANITIZE_SPECIAL_CHARS) mengubah karakter kontrol
+    // (termasuk \r dan \n) menjadi entitas, sehingga 1 error = 1 baris log.
+    $logDetail = filter_var((string) $detail, FILTER_SANITIZE_SPECIAL_CHARS);
+    $logTrace = filter_var($this->backTraceText(), FILTER_SANITIZE_SPECIAL_CHARS);
     error_log("OpenBiblio " . $kind . " [ref " . $ref . "]: " . $logDetail . " | " . $logTrace);
     if (!headers_sent()) {
       http_response_code(500);
