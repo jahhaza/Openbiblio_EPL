@@ -114,7 +114,8 @@ $staff = $staffQ->getByUsername($username);
 // SESUDAH : keduanya mendapat pesan dan posisi yang SAMA ("Invalid signon").
 //           password_verify() tetap dijalankan supaya waktu responsnya mirip.
 if ($staff == false) {
-    password_verify($pwd, '$2y$12$yoxlmpO6OXIyFCwO4xmjWegtJWifLlkK/Kl2RRj4Gc3jijfIQXJSa');
+    // [SONAR secrets:S8215] hash tiruan dibuat saat itu juga, bukan ditulis di kode.
+    password_verify($pwd, password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT));
     $staffQ->close();
     loginBackToForm(array("pwd" => $loc->getText("loginPwdInvErr")));
 }

@@ -71,19 +71,19 @@ require_once("../shared/header.php");
   <input type="hidden" name="id" value="<?php echo H($requestId); ?>">
   <table class="primary">
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("bookRequestColTitle"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("bookRequestColTitle"); ?></th>
       <td class="primary" valign="top"><?php echo H($request["title"]); ?></td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("bookRequestColAuthor"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("bookRequestColAuthor"); ?></th>
       <td class="primary" valign="top"><?php echo H($request["author"]); ?></td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("bookRequestIsbn"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("bookRequestIsbn"); ?></th>
       <td class="primary" valign="top"><?php echo H($request["isbn"]); ?></td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("bookRequestColRequester"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("bookRequestColRequester"); ?></th>
       <td class="primary" valign="top">
         <?php echo H($request["requester_name"]); ?>
         <?php if ($request["mbrid"] === null) { ?>
@@ -94,19 +94,19 @@ require_once("../shared/header.php");
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("bookRequestEmail"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("bookRequestEmail"); ?></th>
       <td class="primary" valign="top"><?php echo H($request["requester_email"]); ?></td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("bookRequestNote"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("bookRequestNote"); ?></th>
       <td class="primary" valign="top"><?php echo nl2br(H($request["note"])); ?></td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("bookRequestCreated"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("bookRequestCreated"); ?></th>
       <td class="primary" valign="top"><?php echo H($request["create_dt"]); ?></td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("bookRequestLastChange"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("bookRequestLastChange"); ?></th>
       <td class="primary" valign="top">
         <?php echo H($request["last_change_dt"]); ?>
         <?php if (!empty($request["last_change_username"])) { ?>
@@ -115,7 +115,7 @@ require_once("../shared/header.php");
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><label for="br_status"><?php echo $loc->getText("bookRequestNewStatus"); ?></label></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><label for="br_status"><?php echo $loc->getText("bookRequestNewStatus"); ?></label></th>
       <td class="primary" valign="top">
         <select id="br_status" name="status">
           <option value="<?php echo H($request["status"]); ?>"<?php echo $selectedStatus === $request["status"] ? " selected" : ""; ?>>
@@ -133,7 +133,7 @@ require_once("../shared/header.php");
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><label for="br_staff_note"><?php echo $loc->getText("bookRequestStaffNote"); ?></label></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><label for="br_staff_note"><?php echo $loc->getText("bookRequestStaffNote"); ?></label></th>
       <td class="primary" valign="top">
         <textarea id="br_staff_note" name="staff_note" rows="5" cols="50" maxlength="<?php echo H(BookRequestService::STAFF_NOTE_MAX_LENGTH); ?>"><?php echo H($staffNote); ?></textarea>
       </td>

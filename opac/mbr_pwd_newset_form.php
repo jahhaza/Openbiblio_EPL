@@ -22,9 +22,9 @@ require_once("../classes/PwdResetWorkflow.php");
 // SESUDAH : hanya pengaturan untuk anggota; logika ada di
 //           shared/pwd_newset.php. Link e-mail lama tetap berfungsi.
 $pwdResetWorkflow = PwdResetWorkflow::forMember();
-$pwdNewsetSelf = "../opac/mbr_pwd_newset_form.php";
-$pwdNewsetHeader = "../shared/header_opac.php";
-$pwdNewsetTitleKey = "mbr_pwd_create_form_Resetheader";
+$resetFormSelf = "../opac/mbr_pwd_newset_form.php";
+$resetFormHeader = "../shared/header_opac.php";
+$resetFormTitleKey = "mbr_pwd_create_form_Resetheader";
 
 require("../shared/pwd_newset.php");
 ?>

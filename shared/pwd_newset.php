@@ -10,9 +10,9 @@
  * Di-include oleh admin/staff_pwd_newset_form.php dan
  * opac/mbr_pwd_newset_form.php, yang harus mengisi dulu:
  *   $pwdResetWorkflow  objek PwdResetWorkflow
- *   $pwdNewsetSelf     URL halaman pemanggil, contoh '../admin/staff_pwd_newset_form.php'
- *   $pwdNewsetHeader   file header, contoh '../shared/header.php'
- *   $pwdNewsetTitleKey kunci locale ("shared") untuk judul form
+ *   $resetFormSelf     URL halaman pemanggil, contoh '../admin/staff_pwd_newset_form.php'
+ *   $resetFormHeader   file header, contoh '../shared/header.php'
+ *   $resetFormTitleKey kunci locale ("shared") untuk judul form
  *   $tab, $nav         seperti biasa untuk header
  ******************************************************************************
  */
@@ -36,7 +36,7 @@ unset($_SESSION["pageErrors"]);
 $idParam = $pwdResetWorkflow->getLinkIdParam();
 $identifier = isset($_GET[$idParam]) ? (string)$_GET[$idParam] : '';
 $code = isset($_GET['code']) ? (string)$_GET['code'] : '';
-$formUrl = $pwdNewsetSelf . '?' . http_build_query(array($idParam => $identifier, 'code' => $code));
+$formUrl = $resetFormSelf . '?' . http_build_query(array($idParam => $identifier, 'code' => $code));
 
 #**************************************************************************
 #*  Cek kode dari link (ada, cocok, belum kedaluwarsa)
@@ -64,7 +64,7 @@ if ($errorKey === null && $_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 }
 
-require_once($pwdNewsetHeader);
+require_once($resetFormHeader);
 
 if ($errorKey !== null) {
     #**************************************************************************
@@ -76,7 +76,7 @@ if ($errorKey !== null) {
 } else {
 ?>
     <div class="middle primary formular">
-        <div class="header1"><?php echo $loc->getText($pwdNewsetTitleKey); ?></div>
+        <div class="header1"><?php echo $loc->getText($resetFormTitleKey); ?></div>
         <div class="info">
             <?php echo $loc->getText("PwdRequirement"); ?>
         </div>

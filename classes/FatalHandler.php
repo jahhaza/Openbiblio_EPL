@@ -25,8 +25,11 @@ class FatalHandler {
   /* Tulis detail ke log, tampilkan pesan umum, lalu berhenti. */
   function fail($kind, $detail) {
     $ref = strtoupper(bin2hex(random_bytes(4)));
-    error_log("OpenBiblio " . $kind . " [ref " . $ref . "]: " . $detail
-      . "\n" . $this->backTraceText());
+    // [SONAR phpsecurity:S5145] baris baru dari input dibuang agar tidak bisa
+    // memalsukan baris log baru (log injection).
+    $logDetail = str_replace(array("\r", "\n"), array('\r', '\n'), (string) $detail);
+    $logTrace = str_replace(array("\r", "\n"), ' | ', $this->backTraceText());
+    error_log("OpenBiblio " . $kind . " [ref " . $ref . "]: " . $logDetail . " | " . $logTrace);
     if (!headers_sent()) {
       http_response_code(500);
     }

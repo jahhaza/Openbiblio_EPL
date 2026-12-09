@@ -71,11 +71,11 @@ require_once("../shared/header.php");
   <input type="hidden" name="id" value="<?php echo H($feedbackId); ?>">
   <table class="primary">
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("feedbackColType"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("feedbackColType"); ?></th>
       <td class="primary" valign="top"><?php echo $loc->getText("feedbackType_" . $feedback["feedback_type"]); ?></td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("feedbackColMember"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("feedbackColMember"); ?></th>
       <td class="primary" valign="top">
         <?php if ($feedback["last_name"] === null) { ?>
           <?php echo $loc->getText("feedbackMemberMissing", array("id" => $feedback["mbrid"])); ?>
@@ -89,21 +89,21 @@ require_once("../shared/header.php");
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("feedbackColRating"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("feedbackColRating"); ?></th>
       <td class="primary" valign="top">
         <?php if ($feedback["rating"] !== null) { ?><?php echo H($feedback["rating"]); ?> / 5<?php } else { ?>&ndash;<?php } ?>
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("feedbackColMessage"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("feedbackColMessage"); ?></th>
       <td class="primary" valign="top"><?php echo nl2br(H($feedback["message"])); ?></td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("feedbackColDate"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("feedbackColDate"); ?></th>
       <td class="primary" valign="top"><?php echo H($feedback["create_dt"]); ?></td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><?php echo $loc->getText("feedbackLastChange"); ?></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><?php echo $loc->getText("feedbackLastChange"); ?></th>
       <td class="primary" valign="top">
         <?php echo H($feedback["last_change_dt"]); ?>
         <?php if (!empty($feedback["last_change_username"])) { ?>
@@ -112,7 +112,7 @@ require_once("../shared/header.php");
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><label for="fb_status"><?php echo $loc->getText("feedbackColStatus"); ?></label></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><label for="fb_status"><?php echo $loc->getText("feedbackColStatus"); ?></label></th>
       <td class="primary" valign="top">
         <select id="fb_status" name="status">
           <?php foreach ($allowedStatuses as $status) { ?>
@@ -127,7 +127,7 @@ require_once("../shared/header.php");
       </td>
     </tr>
     <tr>
-      <td class="primary" valign="top"><label for="fb_staff_reply"><?php echo $loc->getText("feedbackStaffReply"); ?></label></td>
+      <th scope="row" class="primary" valign="top" style="text-align: left;"><label for="fb_staff_reply"><?php echo $loc->getText("feedbackStaffReply"); ?></label></th>
       <td class="primary" valign="top">
         <textarea id="fb_staff_reply" name="staff_reply" rows="6" cols="50" maxlength="<?php echo H(FeedbackService::REPLY_MAX_LENGTH); ?>"><?php echo H($staffReply); ?></textarea>
       </td>

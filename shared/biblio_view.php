@@ -179,7 +179,7 @@ if ($tab == "opac" && $bmRatingInfo !== null && $bmRatingInfo["qualifies"]) {
         </td>
 		<td valign="top" class="primary">
             <?php if (count($bmGenres) == 0) { ?>
-                <font class="small"><?php echo $bmLoc->getText("biblioViewGenresNone"); ?></font>
+                <span class="small"><?php echo $bmLoc->getText("biblioViewGenresNone"); ?></span>
             <?php } else { ?>
                 <?php foreach ($bmGenres as $gIdx => $gRow) { ?>
                     <?php if ($gIdx > 0) echo ", "; ?>
@@ -470,7 +470,7 @@ if (! $copy = $copyQ->execSelect($bibid)) {
 				<?php echo mgmtBadge(number_format((float) $rel["avg_rating"], 1) . " / 5", "warning"); ?>
 			<?php } ?>
 			<?php if (!empty($rel["author"])) { ?>
-				<br><font class="small"><?php echo H($rel["author"]); ?></font>
+				<br><span class="small"><?php echo H($rel["author"]); ?></span>
 			<?php } ?>
 		</td>
 		<td class="<?php echo H($relClass); ?>" valign="top">

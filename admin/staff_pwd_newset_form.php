@@ -21,9 +21,9 @@ require_once("../classes/PwdResetWorkflow.php");
 // SESUDAH : hanya pengaturan untuk staf; logika ada di
 //           shared/pwd_newset.php. Link e-mail lama tetap berfungsi.
 $pwdResetWorkflow = PwdResetWorkflow::forStaff();
-$pwdNewsetSelf = "../admin/staff_pwd_newset_form.php";
-$pwdNewsetHeader = "../shared/header.php";
-$pwdNewsetTitleKey = "staff_pwd_reset_form_Resetheader";
+$resetFormSelf = "../admin/staff_pwd_newset_form.php";
+$resetFormHeader = "../shared/header.php";
+$resetFormTitleKey = "staff_pwd_reset_form_Resetheader";
 
 require("../shared/pwd_newset.php");
 ?>
