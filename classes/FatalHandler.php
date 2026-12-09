@@ -16,21 +16,23 @@ class FatalHandler {
     $this->fail("Internal error", $msg);
   }
   function dbError($sql, $msg, $dberror) {
-    $this->fail("Database error", $msg . " | SQL: " . $sql . " | DBMS: " . $dberror);
+    // Teks SQL bisa berisi data dari pengguna, jadi tidak ditulis ke log;
+    // SQL hanya ditampilkan di layar saat OBIB_DEBUG_ERRORS aktif.
+    $this->fail("Database error", $msg . " | DBMS: " . $dberror, "SQL: " . $sql);
   }
   function error($msg) {
     $this->fail("Fatal error", $msg);
   }
 
-  /* Tulis detail ke log, tampilkan pesan umum, lalu berhenti. */
-  function fail($kind, $detail) {
+  /* Tulis detail ke log, tampilkan pesan umum, lalu berhenti.
+   * $debugOnly hanya muncul di layar saat mode debug, tidak pernah di log. */
+  function fail($kind, $detail, $debugOnly = "") {
     $ref = strtoupper(bin2hex(random_bytes(4)));
-    // [SONAR phpsecurity:S5145] baris baru dari input dibuang agar tidak bisa
-    // memalsukan baris log baru (log injection).
-    // filter_var(FILTER_SANITIZE_SPECIAL_CHARS) mengubah karakter kontrol
-    // (termasuk \r dan \n) menjadi entitas, sehingga 1 error = 1 baris log.
-    $logDetail = filter_var((string) $detail, FILTER_SANITIZE_SPECIAL_CHARS);
-    $logTrace = filter_var($this->backTraceText(), FILTER_SANITIZE_SPECIAL_CHARS);
+    // [SONAR phpsecurity:S5145] karakter baris baru dibuang agar satu error
+    // tidak bisa memalsukan baris log lain (log injection).
+    $badChars = array("\r", "\n", "\t");
+    $logDetail = str_replace($badChars, " ", (string) $detail);
+    $logTrace = str_replace($badChars, " ", $this->backTraceText());
     error_log("OpenBiblio " . $kind . " [ref " . $ref . "]: " . $logDetail . " | " . $logTrace);
     if (!headers_sent()) {
       http_response_code(500);
@@ -39,7 +41,7 @@ class FatalHandler {
     echo "<p>Permintaan tidak dapat diproses. Silakan coba lagi atau hubungi "
       . "petugas dengan menyebutkan kode referensi <strong>" . H($ref) . "</strong>.</p>\n";
     if ($this->debugEnabled()) {
-      echo "<h2>" . H($kind) . "</h2>\n<pre>" . H($detail) . "\n\n"
+      echo "<h2>" . H($kind) . "</h2>\n<pre>" . H($detail) . "\n" . H($debugOnly) . "\n\n"
         . H($this->backTraceText()) . "</pre>\n";
     }
     exit(1);
