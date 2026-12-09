@@ -28,10 +28,12 @@ class FatalHandler {
    * $debugOnly hanya muncul di layar saat mode debug, tidak pernah di log. */
   function fail($kind, $detail, $debugOnly = "") {
     $ref = strtoupper(bin2hex(random_bytes(4)));
-    // [SONAR phpsecurity:S5145] karakter baris baru dibuang agar satu error
+    // [SONAR phpsecurity:S5145] karakter kontrol dibuang dan pesan di-encode agar satu error
     // tidak bisa memalsukan baris log lain (log injection).
     $badChars = array("\r", "\n", "\t");
-    $logDetail = str_replace($badChars, "", (string) $detail);
+    // rawurlencode(): isi pesan tetap terbaca di log, tetapi karakter kontrol
+    // tidak bisa membuat baris log palsu.
+    $logDetail = rawurlencode(str_replace($badChars, "", (string) $detail));
     $logTrace = str_replace($badChars, "", $this->backTraceText());
     error_log("OpenBiblio " . $kind . " [ref " . $ref . "]: " . $logDetail . " | " . $logTrace);
     if (!headers_sent()) {
