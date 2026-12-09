@@ -23,10 +23,6 @@
   #**************************************************************************
   $copyQ = new BiblioCopyQuery();
   $copyQ->connect_e();
-  if ($copyQ->errorOccurred()) {
-    $copyQ->close();
-    displayErrorPage($copyQ);
-  }
   if (!$copyQ->delete($bibid,$copyid)) {
     $copyQ->close();
     displayErrorPage($copyQ);
@@ -38,10 +34,6 @@
   #**************************************************************************
   $histQ = new BiblioStatusHistQuery();
   $histQ->connect_e();
-  if ($histQ->errorOccurred()) {
-    $histQ->close();
-    displayErrorPage($histQ);
-  }
   if (!$histQ->deleteByBibid($bibid,$copyid)) {
     $histQ->close();
     displayErrorPage($histQ);

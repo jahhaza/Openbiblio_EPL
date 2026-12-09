@@ -20,15 +20,7 @@ include_once("../functions/errorFuncs.php");
  */
 $setQ = new SettingsQuery();
 $setQ->connect_e();
-if ($setQ->errorOccurred()) {
-    $setQ->close();
-    displayErrorPage($setQ);
-}
 $setQ->execSelect();
-if ($setQ->errorOccurred()) {
-    $setQ->close();
-    displayErrorPage($setQ);
-}
 $set = $setQ->fetchRow();
 $setQ->close();
 
@@ -39,15 +31,7 @@ $setQ->close();
  */
 $themeQ = new ThemeQuery();
 $themeQ->connect_e();
-if ($themeQ->errorOccurred()) {
-    $themeQ->close();
-    displayErrorPage($themeQ);
-}
 $themeQ->execSelect($set->getThemeid());
-if ($themeQ->errorOccurred()) {
-    $themeQ->close();
-    displayErrorPage($themeQ);
-}
 $theme = $themeQ->fetchTheme();
 $themeQ->close();
 

@@ -100,10 +100,6 @@ require_once ("../shared/header.php");
 # ****************************************************************************
 $transQ = new MemberAccountQuery();
 $transQ->connect_e();
-if ($transQ->errorOccurred()) {
-    $transQ->close();
-    displayErrorPage($transQ);
-}
 if (! $transQ->doQuery($mbrid)) {
     $transQ->close();
     displayErrorPage($transQ);

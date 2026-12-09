@@ -55,10 +55,6 @@ function bibidToPostVars($bibid) {
   
   $biblioQ = new BiblioQuery();
   $biblioQ->connect_e();
-  if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-  }
   if (!$biblio = $biblioQ->doQuery($bibid)) {
     $biblioQ->close();
     displayErrorPage($biblioQ);
@@ -79,6 +75,7 @@ function postVarsToBiblio($post) {
   $biblio->setCallNmbr3($post["callNmbr3"]);
   $biblio->setLastChangeUserid($_SESSION["userid"]);
   $biblio->setOpacFlg(isset($post["opacFlg"]));
+  $biblio->setGenreIds(isset($post["genreIds"]) && is_array($post["genreIds"]) ? $post["genreIds"] : array());
   $indexes = $post["indexes"];
   foreach($indexes as $index) {
     $value = $post["values"][$index];
@@ -131,10 +128,6 @@ function updateBiblio($biblio) {
   
   $biblioQ = new BiblioQuery();
   $biblioQ->connect_e();
-  if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-  }
   if (!$biblioQ->update($biblio)) {
     $biblioQ->close();
     displayErrorPage($biblioQ);

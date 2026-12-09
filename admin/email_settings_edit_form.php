@@ -29,15 +29,7 @@
     include_once("../functions/errorFuncs.php");
     $mailSetQ = new MailSettingsQuery();
     $mailSetQ->connect_e();
-    if ($mailSetQ->errorOccurred()) {
-      $mailSetQ->close();
-      displayErrorPage($mailSetQ);
-    }
     $mailSetQ->execSelect();
-    if ($mailSetQ->errorOccurred()) {
-      $mailSetQ->close();
-      displayErrorPage($mailSetQ);
-    }
     $MailSet = $mailSetQ->fetchRow();
     
     $postVars["pwdForgottenSettings"] = $MailSet->getPwdForgottenSettings();

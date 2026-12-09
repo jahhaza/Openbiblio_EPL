@@ -107,10 +107,6 @@ if (file_exists($_FILES["usmarc_data"]["tmp_name"])) {
     } else {
         $bq = new BiblioQuery();
         $bq->connect_e();
-        if ($bq->errorOccurred()) {
-            $bq->close();
-            displayErrorPage($bq);
-        }
         foreach ($biblios as $biblio) {
             if (! $bq->insert($biblio)) {
                 $bq->close();

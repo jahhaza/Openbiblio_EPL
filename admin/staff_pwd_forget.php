@@ -12,6 +12,7 @@ $helpPage = "opac";
 
 require_once("../classes/Staff.php");
 require_once("../classes/StaffQuery.php");
+require_once("../classes/PwdResetWorkflow.php");
 require_once("../classes/email/EmailSettings.php");
 require_once("../classes/email/EmailSettingsQuery.php");
 require_once("../classes/Localize.php");
@@ -26,15 +27,7 @@ $staffQ->connect_e();
 
 $mailSetQ = new MailSettingsQuery();
 $mailSetQ->connect_e();
-if ($mailSetQ->errorOccurred()) {
-  $mailSetQ->close();
-  displayErrorPage($mailSetQ);
-}
 $mailSetQ->execSelect();
-if ($mailSetQ->errorOccurred()) {
-  $mailSetQ->close();
-  displayErrorPage($mailSetQ);
-}
 $PwdForgottenSetting = $mailSetQ->fetchPwdForgottenSettings();
 
 if (isset($_POST["send"])) {
@@ -145,17 +138,20 @@ if($staff === false) {
     $mailMessageType = 'password_forgotten_message';
 
     #********************************************************************************
-    #* Creation of the password code, encryption and entry in the DB in table staff
+    #* Membuat kode sandi, mengenkripsinya (hash), lalu menyimpannya ke tabel staff
     #******************************************************************************** 
-    $passwordCode = $staff->random_string();
-    $staff->setPwdForgotten(hash('sha256', $passwordCode));
-    $success = $staffQ->setPwdForgottenCode($staff);
     $staffQ->close();
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // SEBELUM : random_string() + hash('sha256') + simpan ke DB + rangkai link
+    //           ditulis manual di file ini.
+    // SESUDAH : issueToken() dan buildResetUrl() dari workflow bersama.
+    $workflow = PwdResetWorkflow::forStaff();
+    $passwordCode = $workflow->issueToken($staff);
 
     #************************************************************************
-    #* Creation of the URL for resetting the password
+    #* Membuat link (URL) untuk reset sandi
     #************************************************************************ 
-    $url_passwordcode = $staff->createURLPwdCode($staff, $passwordCode);
+    $url_passwordcode = $workflow->buildResetUrl($staff, $passwordCode, '/admin/staff_pwd_forget.php');
 
     #*************************************************************************
     #* Preparation of the text variables which will be included in the message

@@ -29,15 +29,7 @@
     include_once("../functions/errorFuncs.php");
     $mailMessagesQ = new MailMessagesQuery();
     $mailMessagesQ->connect_e();
-    if ($mailMessagesQ->errorOccurred()) {
-      $mailMessagesQ->close();
-      displayErrorPage($mailMessagesQ);
-    }
     $mailMessagesQ->execSelect();
-    if ($mailMessagesQ->errorOccurred()) {
-      $mailMessagesQ->close();
-      displayErrorPage($mailMessagesQ);
-    } 
 
   #****************************************************************************
   #*  Display update message if coming from settings_edit with a successful update.

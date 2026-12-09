@@ -33,15 +33,7 @@
     include_once("../functions/errorFuncs.php");
     $themeQ = new ThemeQuery();
     $themeQ->connect_e();
-    if ($themeQ->errorOccurred()) {
-      $themeQ->close();
-      displayErrorPage($themeQ);
-    }
     $themeQ->execSelect($themeid);
-    if ($themeQ->errorOccurred()) {
-      $themeQ->close();
-      displayErrorPage($themeQ);
-    }
     $theme = $themeQ->fetchTheme();
 
     $postVars["titleBg"] = $theme->getTitleBg();

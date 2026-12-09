@@ -380,7 +380,6 @@ $trans["adminTheme_preview_Tableheading"]           = "\$text = 'Table Heading';
 $trans["adminTheme_preview_Sampledatarow1"]         = "\$text = 'Sample data row 1';";
 $trans["adminTheme_preview_Sampledatarow2"]         = "\$text = 'Sample data row 2';";
 $trans["adminTheme_preview_Sampledatarow3"]         = "\$text = 'Sample data row 3';";
-$trans["adminTheme_preview_Samplelink"]             = "\$text = 'sample link';";
 $trans["adminTheme_preview_Sampleerror"]            = "\$text = 'sample error';";
 $trans["adminTheme_preview_Sampleinput"]            = "\$text = 'Sample Input';";
 $trans["adminTheme_preview_Samplebutton"]           = "\$text = 'Sample Button';";
@@ -535,4 +534,10 @@ $trans["admin_mailBodyInfo"]                     = "\$text = 'The following vari
                                                             . "duration of the forgotten password code, %url_pwdcode% = URL for the page to set "
                                                             . "the new password';";
 
+
+// [RE-ENGINEERING] pesan untuk perbaikan bug CSRF/hapus data
+$trans["csrfInvalid"] = "\$text = 'The form has expired. Please open the page again and retry.';";
+$trans["adminStaff_delErrNotFound"] = "\$text = 'Staff member not found.';";
+$trans["adminStaff_delErrSelf"] = "\$text = 'You cannot delete the account you are signed in with.';";
+$trans["adminStaff_delErrFailed"] = "\$text = 'The change could not be saved. Please try again.';";
 ?>

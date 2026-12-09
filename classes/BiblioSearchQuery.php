@@ -30,7 +30,7 @@ class BiblioSearchQuery extends Query
 
     function __construct()
     {
-        new Query;
+        parent::__construct(); // [SONAR php:S1848] dulu: new Query; (objek dibuang)
         $this->_loc = new Localize(OBIB_LOCALE, "classes");
     }
     function setItemsPerPage($value)
@@ -442,10 +442,6 @@ class BiblioSearchQuery extends Query
         # get Picture
         $biblioQ = new BiblioQuery();
         $biblioQ->connect_e();
-        if ($biblioQ->errorOccurred()) {
-            $biblioQ->close();
-            displayErrorPage($biblioQ);
-        }
         if (! $biblio = $biblioQ->doQuery($array["bibid"])) {
             $biblioQ->close();
             displayErrorPage($biblioQ);

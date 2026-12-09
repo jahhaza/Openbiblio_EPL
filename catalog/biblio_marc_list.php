@@ -34,29 +34,13 @@ require_once ("../shared/header.php");
 # ****************************************************************************
 $marcTagDmQ = new UsmarcTagDmQuery();
 $marcTagDmQ->connect_e();
-if ($marcTagDmQ->errorOccurred()) {
-    $marcTagDmQ->close();
-    displayErrorPage($marcTagDmQ);
-}
 $marcTagDmQ->execSelect();
-if ($marcTagDmQ->errorOccurred()) {
-    $marcTagDmQ->close();
-    displayErrorPage($marcTagDmQ);
-}
 $marcTags = $marcTagDmQ->fetchRows();
 $marcTagDmQ->close();
 
 $marcSubfldDmQ = new UsmarcSubfieldDmQuery();
 $marcSubfldDmQ->connect_e();
-if ($marcSubfldDmQ->errorOccurred()) {
-    $marcSubfldDmQ->close();
-    displayErrorPage($marcSubfldDmQ);
-}
 $marcSubfldDmQ->execSelect();
-if ($marcSubfldDmQ->errorOccurred()) {
-    $marcSubfldDmQ->close();
-    displayErrorPage($marcSubfldDmQ);
-}
 $marcSubflds = $marcSubfldDmQ->fetchRows();
 $marcSubfldDmQ->close();
 
@@ -65,15 +49,7 @@ $marcSubfldDmQ->close();
 # ****************************************************************************
 $fieldQ = new BiblioFieldQuery();
 $fieldQ->connect_e();
-if ($fieldQ->errorOccurred()) {
-    $fieldQ->close();
-    displayErrorPage($fieldQ);
-}
 $fieldQ->execSelect($bibid);
-if ($fieldQ->errorOccurred()) {
-    $fieldQ->close();
-    displayErrorPage($fieldQ);
-}
 
 function getDescription(&$dm, $key)
 {

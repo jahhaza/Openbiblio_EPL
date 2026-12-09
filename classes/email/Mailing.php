@@ -27,15 +27,7 @@ include_once("../functions/errorFuncs.php");
 #************************************************************************
 $mailSetQ = new MailSettingsQuery();
 $mailSetQ->connect_e();
-if ($mailSetQ->errorOccurred()) {
-  $mailSetQ->close();
-  displayErrorPage($mailSetQ);
-}
 $mailSetQ->execSelect();
-if ($mailSetQ->errorOccurred()) {
-  $mailSetQ->close();
-  displayErrorPage($mailSetQ);
-}
 $MailSet = $mailSetQ->fetchRow();
 
 // Exception: the forget password function is only set here. Necessary because MailSet can only be queried here
@@ -48,17 +40,9 @@ if ($mailMessageType == 'password_forgotten_message' || $mailMessageType == 'wel
 #************************************************************************
 $mailMessagesQ = new MailMessagesQuery();
 $mailMessagesQ->connect_e();
-if ($mailMessagesQ->errorOccurred()) {
-  $mailMessagesQ->close();
-  displayErrorPage($mailMessagesQ);
-}
 
 $mailMessagesQ->execSelect($mailMessageType);
 
-if ($mailMessagesQ->errorOccurred()) {
-  $mailMessagesQ->close();
-  displayErrorPage($mailMessagesQ);
-} 
 
 $MailMessages = $mailMessagesQ->fetchRow();
 

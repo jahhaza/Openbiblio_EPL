@@ -30,15 +30,7 @@ if (isset($_GET["send"])) {
 }
 $mailSetQ = new MailSettingsQuery();
 $mailSetQ->connect_e();
-if ($mailSetQ->errorOccurred()) {
-  $mailSetQ->close();
-  displayErrorPage($mailSetQ);
-}
 $mailSetQ->execSelect();
-if ($mailSetQ->errorOccurred()) {
-  $mailSetQ->close();
-  displayErrorPage($mailSetQ);
-}
 $PwdForgottenSetting = $mailSetQ->fetchPwdForgottenSettings();
 
 if($PwdForgottenSetting == 0) {

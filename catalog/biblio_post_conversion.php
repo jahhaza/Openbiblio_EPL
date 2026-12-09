@@ -14,6 +14,7 @@
   } else {
     $postVars["opacFlg"] = "";
   }
+  $postVars["genreIds"] = $biblio->getGenreIds();
   $biblioFlds = $biblio->getBiblioFields();
   foreach ($biblioFlds as $key => $biblioFld) {
     // if we allow these tags with a fldid(added from marc screens), we'll get dup data.

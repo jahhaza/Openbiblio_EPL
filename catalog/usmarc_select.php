@@ -53,15 +53,7 @@ if (strpos($retPage, '?') === false) {
 # ****************************************************************************
 $marcBlockDmQ = new UsmarcBlockDmQuery();
 $marcBlockDmQ->connect_e();
-if ($marcBlockDmQ->errorOccurred()) {
-    $marcBlockDmQ->close();
-    displayErrorPage($marcBlockDmQ);
-}
 $marcBlockDmQ->execSelect();
-if ($marcBlockDmQ->errorOccurred()) {
-    $marcBlockDmQ->close();
-    displayErrorPage($marcBlockDmQ);
-}
 $marcBlocks = $marcBlockDmQ->fetchRows();
 $marcBlockDmQ->close();
 
@@ -147,15 +139,7 @@ foreach ($marcBlocks as $blockKey => $block) {
         # ***************************************
         $marcTagDmQ = new UsmarcTagDmQuery();
         $marcTagDmQ->connect_e();
-        if ($marcTagDmQ->errorOccurred()) {
-            $marcTagDmQ->close();
-            displayErrorPage($marcTagDmQ);
-        }
         $marcTagDmQ->execSelect($selectedBlock);
-        if ($marcTagDmQ->errorOccurred()) {
-            $marcTagDmQ->close();
-            displayErrorPage($marcTagDmQ);
-        }
         $marcTags = $marcTagDmQ->fetchRows();
         $marcTagDmQ->close();
         if ($marcTags != false) {
@@ -180,15 +164,7 @@ foreach ($marcBlocks as $blockKey => $block) {
                     # ***************************************
                     $marcSubfldDmQ = new UsmarcSubfieldDmQuery();
                     $marcSubfldDmQ->connect_e();
-                    if ($marcSubfldDmQ->errorOccurred()) {
-                        $marcSubfldDmQ->close();
-                        displayErrorPage($marcSubfldDmQ);
-                    }
                     $marcSubfldDmQ->execSelect($selectedTag);
-                    if ($marcSubfldDmQ->errorOccurred()) {
-                        $marcSubfldDmQ->close();
-                        displayErrorPage($marcSubfldDmQ);
-                    }
                     $marcSubflds = $marcSubfldDmQ->fetchRows();
                     $marcSubfldDmQ->close();
 

@@ -40,13 +40,13 @@ font.alt2 {
   font-weight: normal;
 <?php } ?>
 }
-font.error {
+font.error, span.error {
   color: <?php echo H(OBIB_PRIMARY_ERROR_COLOR);?>;
   font-size: <?php echo H(OBIB_PRIMARY_FONT_SIZE);?>px;
   font-family: <?php echo H(OBIB_PRIMARY_FONT_FACE);?>;
   font-weight: bold;
 }
-font.small {
+font.small, span.small, p.small {
   font-size: 10px;
   font-family: <?php echo H(OBIB_PRIMARY_FONT_FACE);?>;
 }
@@ -710,4 +710,10 @@ div.errorbox li { margin-left: 0 }
        width: 98%;
     }
  }
- 
+
+/* [RE-ENGINEERING | SONAR Web:InputWithoutLabelCheck]
+ * Label yang hanya dibaca pembaca layar (tidak mengubah tampilan). */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

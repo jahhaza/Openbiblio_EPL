@@ -54,6 +54,7 @@ function postVarsToBiblio($post) {
   $biblio->setCallNmbr3($post["callNmbr3"]);
   $biblio->setLastChangeUserid($_SESSION["userid"]);
   $biblio->setOpacFlg(isset($post["opacFlg"]));
+  $biblio->setGenreIds(isset($post["genreIds"]) && is_array($post["genreIds"]) ? $post["genreIds"] : array());
   $indexes = $post["indexes"];
   foreach($indexes as $index) {
     $value = $post["values"][$index];
@@ -105,10 +106,6 @@ function insertBiblio($biblio) {
   
   $biblioQ = new BiblioQuery();
   $biblioQ->connect_e();
-  if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-  }
   $bibid = $biblioQ->insert($biblio);
   if (!$bibid) {
     $biblioQ->close();

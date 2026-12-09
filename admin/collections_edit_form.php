@@ -14,6 +14,7 @@ $focus_form_field = "description";
 require_once ("../functions/inputFuncs.php");
 require_once ("../shared/logincheck.php");
 require_once ("../classes/Localize.php");
+require_once ("../classes/admin/Csrf.php");
 $loc = new Localize(OBIB_LOCALE, $tab);
 
 require_once ("../shared/header.php");
@@ -44,6 +45,7 @@ if (isset($_GET["code"])) {
 
 <form name="editcollectionform" method="POST"
 	action="../admin/collections_edit.php">
+	<?php echo Csrf::field(); ?>
 	<input type="hidden" name="code"
 		value="<?php echo H($postVars["code"]); ?>">
 	<table class="primary">
@@ -61,7 +63,7 @@ if (isset($_GET["code"])) {
             </td>
 		</tr>
 		<tr>
-			<td style="white-space: nowrap;" class="primary"><font class="small">*</font>
+			<td style="white-space: nowrap;" class="primary"><span class="small">*</span>
                 <?php echo $loc->getText("adminCollections_edit_formDaysdueback"); ?>
             </td>
 			<td valign="top" class="primary">
@@ -71,7 +73,7 @@ if (isset($_GET["code"])) {
 		<tr>
 			<td style="white-space: nowrap;" class="primary">
                 <?php echo $loc->getText("adminCollections_edit_formDailyLateFee"); ?>
-                <font class="small">*</font>
+                <span class="small">*</span>
 			</td>
 			<td valign="top" class="primary">
                 <?php printInputText("dailyLateFee", 7, 7, $postVars, $pageErrors); ?>
@@ -88,15 +90,7 @@ if (isset($_GET["code"])) {
 
 	</table>
 </form>
-<table>
-	<tr>
-		<td valign="top"><font class="small">
-                <?php echo $loc->getText("adminCollections_edit_formNote"); ?>
-            </font></td>
-		<td><font class="small">
-                <?php echo $loc->getText("adminCollections_edit_formNoteText"); ?><br>
-		</font></td>
-	</tr>
-</table>
+<!-- [SONAR Web:S5256] SEBELUM: catatan ditaruh di <table> tanpa <th> (tabel hanya untuk tata letak). -->
+<p class="small"><b><?php echo $loc->getText("adminCollections_edit_formNote"); ?></b> <?php echo $loc->getText("adminCollections_edit_formNoteText"); ?></p>
 
 <?php include("../shared/footer.php"); ?>

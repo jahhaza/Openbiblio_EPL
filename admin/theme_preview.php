@@ -24,15 +24,7 @@ include_once ("../classes/Settings.php");
 include_once ("../classes/SettingsQuery.php");
 $setQ = new SettingsQuery();
 $setQ->connect_e();
-if ($setQ->errorOccurred()) {
-    $setQ->close();
-    displayErrorPage($setQ);
-}
 $setQ->execSelect();
-if ($setQ->errorOccurred()) {
-    $setQ->close();
-    displayErrorPage($setQ);
-}
 $set = $setQ->fetchRow();
 $setQ->close();
 

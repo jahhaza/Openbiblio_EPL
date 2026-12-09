@@ -262,6 +262,34 @@ $menu_items = [
                 'url' => '../catalog/upload_usmarc_form.php',
                 'icon' => 'fas fa-circle'
             ],
+            // Bibliography Management - Genre Management & Recommendations
+            [
+                'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("genreNav"),
+                'url' => '../catalog/genre_list.php',
+                'icon' => 'fas fa-circle',
+                'children' => [
+                    $tab == 'cataloging' && $nav == 'genres' && basename($_SERVER['PHP_SELF']) == 'genre_new_form.php' ? [
+                        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("genreNewNav"),
+                        'url' => '../catalog/genre_new_form.php?reset=Y',
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                    $tab == 'cataloging' && $nav == 'genres' && basename($_SERVER['PHP_SELF']) == 'genre_edit_form.php' && !empty($_GET['id']) ? [
+                        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("genreEditNav"),
+                        'url' => '../catalog/genre_edit_form.php?id=' . HURL($_GET['id']),
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                    $tab == 'cataloging' && $nav == 'genres' && basename($_SERVER['PHP_SELF']) == 'genre_books.php' && !empty($_GET['id']) ? [
+                        'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("genreBooksNav"),
+                        'url' => '../catalog/genre_books.php?id=' . HURL($_GET['id']),
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                ]
+            ],
+            [
+                'title' => (new Localize(OBIB_LOCALE, "bibliography_management"))->getText("recNav"),
+                'url' => '../catalog/recommendation_list.php',
+                'icon' => 'fas fa-circle'
+            ],
         ]
     ],
     [
@@ -489,6 +517,44 @@ $menu_items = [
                         'icon' => 'far fa-circle',
                     ] : null,
                 ]
+            ],
+            // Admin Management - Book Request Management
+            [
+                'title' => (new Localize(OBIB_LOCALE, "admin_book_request"))->getText("bookRequestNav"),
+                'url' => '../admin/book_request_list.php',
+                'icon' => 'fas fa-circle',
+                'children' => [
+                    $tab == 'admin' && $nav == 'book_requests' && !empty($_GET['id']) ? [
+                        'title' => (new Localize(OBIB_LOCALE, "admin_book_request"))->getText("bookRequestView"),
+                        'url' => '../admin/book_request_edit_form.php?id='.HURL($_GET['id']),
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                ]
+            ],
+            // Admin Management - Review Moderation
+            [
+                'title' => (new Localize(OBIB_LOCALE, "admin_review"))->getText("reviewNav"),
+                'url' => '../admin/review_list.php',
+                'icon' => 'fas fa-circle',
+            ],
+            // Admin Management - Admin Feedback Dashboard
+            [
+                'title' => (new Localize(OBIB_LOCALE, "admin_feedback"))->getText("feedbackNav"),
+                'url' => '../admin/feedback_list.php',
+                'icon' => 'fas fa-circle',
+                'children' => [
+                    $tab == 'admin' && $nav == 'feedback' && !empty($_GET['id']) ? [
+                        'title' => (new Localize(OBIB_LOCALE, "admin_feedback"))->getText("feedbackView"),
+                        'url' => '../admin/feedback_edit_form.php?id='.HURL($_GET['id']),
+                        'icon' => 'far fa-circle',
+                    ] : null,
+                ]
+            ],
+            // Admin Management - Search Analytics Dashboard
+            [
+                'title' => (new Localize(OBIB_LOCALE, "admin_search_analytics"))->getText("searchAnalyticsNav"),
+                'url' => '../admin/search_analytics.php',
+                'icon' => 'fas fa-circle',
             ],
         ]
     ],

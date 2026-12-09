@@ -53,10 +53,6 @@
   #**************************************************************************
   $mailSetQ = new MailSettingsQuery();
   $mailSetQ->connect_e();
-  if ($mailSetQ->errorOccurred()) {
-    $mailSetQ->close();
-    displayErrorPage($mailSetQ);
-  }
   if (!$mailSetQ->update($MailSet)) {
     $mailSetQ->close();
     displayErrorPage($mailSetQ);

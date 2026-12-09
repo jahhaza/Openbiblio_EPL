@@ -27,10 +27,6 @@ if (count($_POST) == 0) {
 
 $copyQ = new BiblioCopyQuery();
 $copyQ->connect_e();
-if ($copyQ->errorOccurred()) {
-  $copyQ->close();
-  displayErrorPage($copyQ);
-}
 #****************************************************************************
 #*  Autobarco
 #*
@@ -47,10 +43,6 @@ if (isset($_POST["autobarco"]) and $_POST["autobarco"]) {
   $nzeros = "5";
   $bibid = $_POST["bibid"];
   $CopyNmbr = $copyQ->nextCopyid($bibid);
-  if ($copyQ->errorOccurred()) {
-    $copyQ->close();
-    displayErrorPage($copyQ);
-  }
   $_POST["barcodeNmbr"] = sprintf("%0" . $nzeros . "s", $bibid) . $CopyNmbr;
 }
 

@@ -74,10 +74,6 @@
   #**************************************************************************
   $staffQ = new StaffQuery();
   $staffQ->connect_e();
-  if ($staffQ->errorOccurred()) {
-    $staffQ->close();
-    displayErrorPage($staffQ);
-  }
   $staff->setUserid($staffQ->insert($staff));
   if ($staff->getUserid() == Null) {
     $staffQ->close();
@@ -89,20 +85,24 @@
 #**************************************************************************
 if($staff->getTypeOfPwdCreation() == 1 && (!$staff->getUserid() == NULL)) {
     #********************************************************************************
-    #* Creation of the password code, encryption and entry in the DB in table member
+    #* Membuat kode sandi, mengenkripsinya (hash), lalu menyimpannya ke tabel member
     #******************************************************************************** 
-    $passwordCode = $staff->random_string();
-    $staff->setPwdForgotten(hash('sha256', $passwordCode));
-    $success = $staffQ->setPwdForgottenCode($staff);
-    if ($success == NULL) {
+    $staffQ->close();
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // SEBELUM : random_string() + hash('sha256') + simpan ke DB + rangkai link
+    //           ditulis manual di file ini.
+    // SESUDAH : issueToken() dan buildResetUrl() dari workflow bersama.
+    require_once("../classes/PwdResetWorkflow.php");
+    $workflow = PwdResetWorkflow::forStaff();
+    $passwordCode = $workflow->issueToken($staff);
+    if ($passwordCode === false) {
         $error = $loc->getText('errNoPwdForgottenCode');
     }
-    $staffQ->close();
     
     #************************************************************************
-    #* Creation of the URL for resetting the password
+    #* Membuat link (URL) untuk reset sandi
     #************************************************************************        
-    $url_passwordcode = $staff->createURLPwdCode($staff, $passwordCode);
+    $url_passwordcode = $workflow->buildResetUrl($staff, $passwordCode, '/admin/staff_new.php');
     
     #********************************************************************************
     #* Reference to the required message (DB --> mail_messages --> mail_message_type)

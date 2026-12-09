@@ -72,10 +72,6 @@ require_once ("../shared/header.php");
 # ****************************************************************************
 $holdQ = new BiblioHoldQuery();
 $holdQ->connect_e();
-if ($holdQ->errorOccurred()) {
-    $holdQ->close();
-    displayErrorPage($holdQ);
-}
 if (! $holdQ->queryByBibid($bibid)) {
     $holdQ->close();
     displayErrorPage($holdQ);

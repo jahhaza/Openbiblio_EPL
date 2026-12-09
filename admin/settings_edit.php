@@ -77,10 +77,6 @@
   #**************************************************************************
   $setQ = new SettingsQuery();
   $setQ->connect_e();
-  if ($setQ->errorOccurred()) {
-    $setQ->close();
-    displayErrorPage($setQ);
-  }
   if (!$setQ->update($set)) {
     $setQ->close();
     displayErrorPage($setQ);

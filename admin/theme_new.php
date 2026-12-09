@@ -121,10 +121,6 @@
   #**************************************************************************
   $themeQ = new ThemeQuery();
   $themeQ->connect_e();
-  if ($themeQ->errorOccurred()) {
-    $themeQ->close();
-    displayErrorPage($themeQ);
-  }
   if (!$themeQ->insert($theme)) {
     $themeQ->close();
     displayErrorPage($themeQ);

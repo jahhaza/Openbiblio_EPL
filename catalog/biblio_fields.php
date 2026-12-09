@@ -18,38 +18,22 @@ require_once ("../catalog/inputFuncs.php");
 
 $marcTagDmQ = new UsmarcTagDmQuery();
 $marcTagDmQ->connect_e();
-if ($marcTagDmQ->errorOccurred()) {
-    $marcTagDmQ->close();
-    displayErrorPage($marcTagDmQ);
-}
 $marcTagDmQ->execSelect();
-if ($marcTagDmQ->errorOccurred()) {
-    $marcTagDmQ->close();
-    displayErrorPage($marcTagDmQ);
-}
 $marcTags = $marcTagDmQ->fetchRows();
 $marcTagDmQ->close();
 
 $marcSubfldDmQ = new UsmarcSubfieldDmQuery();
 $marcSubfldDmQ->connect_e();
-if ($marcSubfldDmQ->errorOccurred()) {
-    $marcSubfldDmQ->close();
-    displayErrorPage($marcSubfldDmQ);
-}
 $marcSubfldDmQ->execSelect();
-if ($marcSubfldDmQ->errorOccurred()) {
-    $marcSubfldDmQ->close();
-    displayErrorPage($marcSubfldDmQ);
-}
 $marcSubflds = $marcSubfldDmQ->fetchRows();
 $marcSubfldDmQ->close();
 
 ?>
 
 <input type="hidden" name="posted" value="1" />
-<font class="small">
+<span class="small">
 <?php echo $loc->getText("catalogFootnote",array("symbol"=>"*")); ?>
-</font>
+</span>
 
 <table class="primary">
 	<tr>
@@ -103,6 +87,41 @@ echo "</select>\n";
       <?php printSelect("collectionCd","collection_dm",$postVars); ?>
     </td>
 	</tr>
+	<?php
+	require_once("../classes/BiblioGenreService.php");
+	$bibMgmtLoc = new Localize(OBIB_LOCALE, "bibliography_management");
+	$genreSvc = new BiblioGenreService();
+	if ($genreSvc->isSchemaReady()) {
+	    $selectedGenreIds = isset($postVars["genreIds"]) && is_array($postVars["genreIds"])
+	        ? array_map('intval', $postVars["genreIds"])
+	        : array();
+	    $selectableGenres = $genreSvc->listSelectableGenres($selectedGenreIds);
+	?>
+	<tr>
+		<td style="white-space: nowrap;" class="primary" valign="top">
+      <?php echo $bibMgmtLoc->getText("biblioFieldsGenres"); ?>:
+      <br><span class="small"><a href="../catalog/genre_list.php"><?php echo $bibMgmtLoc->getText("biblioFieldsManageGenres"); ?></a></span>
+    </td>
+		<td valign="top" class="primary">
+      <?php if (count($selectableGenres) == 0) { ?>
+        <span class="small"><?php echo $bibMgmtLoc->getText("biblioFieldsNoGenres"); ?></span>
+      <?php } else { ?>
+        <?php foreach ($selectableGenres as $gRow) {
+            $gId = (int) $gRow["genre_id"];
+            $isChecked = in_array($gId, $selectedGenreIds, true);
+        ?>
+          <label for="genre_<?php echo H($gId); ?>" style="display:inline-block; margin-right:14px; margin-bottom:4px; font-weight:normal;">
+            <input type="checkbox" id="genre_<?php echo H($gId); ?>" name="genreIds[]" value="<?php echo H($gId); ?>"<?php echo $isChecked ? " checked" : ""; ?>>
+            <?php echo H($gRow["name"]); ?>
+            <?php if ($gRow["active_flg"] !== "Y") { ?>
+              <span class="small">(<?php echo $bibMgmtLoc->getText("genreStatus_N"); ?>)</span>
+            <?php } ?>
+          </label>
+        <?php } ?>
+      <?php } ?>
+    </td>
+	</tr>
+	<?php } ?>
 	<tr>
 		<td style="white-space: nowrap;" class="primary" valign="top"><sup>*</sup> <?php echo $loc->getText("biblioFieldsCallNmbr"); ?>:
     </td>
@@ -114,9 +133,9 @@ echo "</select>\n";
 	</tr>
 	<tr>
 		<td style="white-space: nowrap;" class="primary" valign="top">
-      <?php echo $loc->getText("biblioFieldsOpacFlg"); ?>:
+      <label for="opacFlg"><?php echo $loc->getText("biblioFieldsOpacFlg"); ?></label>:
     </td>
-		<td valign="top" class="primary"><input type="checkbox" name="opacFlg"
+		<td valign="top" class="primary"><input type="checkbox" id="opacFlg" name="opacFlg"
 			value="CHECKED"
 			<?php if (isset($postVars["opacFlg"])) echo H($postVars["opacFlg"]); ?>>
 		</td>

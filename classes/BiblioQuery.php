@@ -7,6 +7,7 @@ require_once("../shared/global_constants.php");
 require_once("../classes/Query.php");
 require_once("../classes/Biblio.php");
 require_once("../classes/BiblioField.php");
+require_once("../classes/BiblioGenreRepository.php");
 require_once("../classes/Localize.php");
 
 /******************************************************************************
@@ -30,7 +31,9 @@ class BiblioQuery extends Query
 
     function __construct()
     {
-        new Query();
+        // [SONAR php:S1848] SEBELUM: `new Query();` membuat objek lalu dibuang.
+        // SESUDAH: panggil konstruktor induk secara eksplisit.
+        parent::__construct();
         $this->_loc = new Localize(OBIB_LOCALE, "classes");
         $this->_fieldsInBiblio = array(
             '100a' => 'author',
@@ -182,6 +185,8 @@ class BiblioQuery extends Query
             $bibFld->setFieldData($array["field_data"]);
             $bib->addBiblioField($index, $bibFld);
         }
+        $genreRepo = new BiblioGenreRepository();
+        $bib->setGenreIds($genreRepo->findGenreIdsByBibid($bibid), false);
         return $bib;
     }
 
@@ -294,6 +299,11 @@ class BiblioQuery extends Query
             return false;
         }
 
+        if ($biblio->isGenreIdsModified()) {
+            $genreRepo = new BiblioGenreRepository();
+            $genreRepo->syncBiblioGenres($bibid, $biblio->getGenreIds());
+        }
+
         return $bibid;
     }
 
@@ -345,6 +355,11 @@ class BiblioQuery extends Query
         // inserting (or updating) biblio_field rows from update Biblio object.
         if (!($this->_insertFields($biblioFlds, $biblio->getBibid()))) {
             return false;
+        }
+
+        if ($biblio->isGenreIdsModified()) {
+            $genreRepo = new BiblioGenreRepository();
+            $genreRepo->syncBiblioGenres($biblio->getBibid(), $biblio->getGenreIds());
         }
 
         return true;
@@ -411,14 +426,13 @@ class BiblioQuery extends Query
      * @access public
      ****************************************************************************
      */
+    // [RE-ENGINEERING | SMELL 12] SEBELUM: DELETE dirakit dengan mkSQL().
+    // SESUDAH: diteruskan ke BiblioDeleteRepository (prepared statement).
     function delete($bibid)
     {
-        $sql = $this->mkSQL("delete from biblio_field where bibid = %N ", $bibid);
-        if (!$this->_query($sql, $this->_loc->getText("biblioQueryDeleteErr"))) {
-            return false;
-        }
-        $sql = $this->mkSQL("delete from biblio where bibid = %N ", $bibid);
-        return $this->_query($sql, $this->_loc->getText("biblioQueryDeleteErr"));
+        require_once("../classes/BiblioDeleteRepository.php");
+        (new BiblioDeleteRepository())->delete((int) $bibid);
+        return true;
     }
 
 }

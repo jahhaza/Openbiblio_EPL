@@ -29,16 +29,8 @@
 
     $mailMessagesQ = new MailMessagesQuery();
     $mailMessagesQ->connect_e();
-    if ($mailMessagesQ->errorOccurred()) {
-      $mailMessagesQ->close();
-      displayErrorPage($mailMessagesQ);
-    }
     $mailMessagesQ->execSelect($mailMessageID);
     
-    if ($mailMessagesQ->errorOccurred()) {
-      $mailMessagesQ->close();
-      displayErrorPage($mailMessagesQ);
-    } 
     
     $MailMessages = $mailMessagesQ->fetchRow();
 

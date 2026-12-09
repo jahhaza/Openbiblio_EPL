@@ -25,6 +25,7 @@ $helpPage = "opac";
 
 require_once("../classes/Member.php");
 require_once("../classes/MemberQuery.php");
+require_once("../classes/PwdResetWorkflow.php");
 require_once("../classes/email/EmailSettings.php");
 require_once("../classes/email/EmailSettingsQuery.php");
 require_once("../classes/Localize.php");
@@ -39,15 +40,7 @@ $mbrQ->connect_e();
 
 $mailSetQ = new MailSettingsQuery();
 $mailSetQ->connect_e();
-if ($mailSetQ->errorOccurred()) {
-  $mailSetQ->close();
-  displayErrorPage($mailSetQ);
-}
 $mailSetQ->execSelect();
-if ($mailSetQ->errorOccurred()) {
-  $mailSetQ->close();
-  displayErrorPage($mailSetQ);
-}
 $PwdForgottenSetting = $mailSetQ->fetchPwdForgottenSettings();
 
 if (isset($_POST["send"])) {
@@ -157,20 +150,23 @@ if($mbr === false) {
     $mailMessageType = 'password_forgotten_message';
 
     #********************************************************************************
-    #* Creation of the password code, encryption and entry in the DB in table member
+    #* Membuat kode sandi, mengenkripsinya (hash), lalu menyimpannya ke tabel member
     #******************************************************************************** 
-    $passwordCode = $mbr->random_string();
-    $mbr->setPwdForgotten(hash('sha256', $passwordCode));
-    $success = $mbrQ->setPwdForgottenCode($mbr);
-    if ($success == NULL) {
-        $error = $loc->getText('errNoPwdForgottenCode');
-    }
     $mbrQ->close();
+    // [RE-ENGINEERING C3 | TIPE: IDEA FUSION = IMPROVEMENT + INOVASI]
+    // SEBELUM : random_string() + hash('sha256') + simpan ke DB + rangkai link
+    //           ditulis manual di file ini.
+    // SESUDAH : issueToken() dan buildResetUrl() dari workflow bersama.
+    $workflow = PwdResetWorkflow::forMember();
+    $passwordCode = $workflow->issueToken($mbr);
+    if ($passwordCode === false) {
+        $error = $workflow->getErrorText($loc);
+    }
 
     #************************************************************************
-    #* Creation of the URL for resetting the password
+    #* Membuat link (URL) untuk reset sandi
     #************************************************************************        
-    $url_passwordcode = $mbr->createURLPwdCode($mbr, $passwordCode);
+    $url_passwordcode = $workflow->buildResetUrl($mbr, $passwordCode, '/opac/mbr_pwd_forget.php');
 
     #*************************************************************************
     #* Preparation of the text variables which will be included in the message

@@ -265,4 +265,10 @@ $trans["PicUploadAttack"]                 = "\$text = 'Die Datei konnte nicht ho
 $trans["PicUploadNoValidPicture"]         = "\$text = 'Datei enthält kein gültiges Bild!\n';";
 $trans["PicUploadNoFile"]                 = "\$text = 'Es wurde keine Datei angegeben!\n';";
 $trans["PicUploadNoTmp"]                  = "\$text = 'Beim Upload ist etwas schiefgegangen! Ist eventuell der \'upload_max_filesize\'-Wert in PHP zu gering?\n';";
+
+// [RE-ENGINEERING] pesan untuk perbaikan bug CSRF/hapus data
+$trans["csrfInvalid"] = "\$text = 'Das Formular ist abgelaufen. Bitte die Seite neu öffnen und erneut versuchen.';";
+$trans["biblioDelErrNotFound"] = "\$text = 'Titel nicht gefunden.';";
+$trans["biblioDelErrHasCopies"] = "\$text = 'Dieser Titel hat noch Exemplare oder Vormerkungen. Bitte zuerst löschen.';";
+$trans["biblioDelErrFailed"] = "\$text = 'Der Titel konnte nicht gelöscht werden. Bitte erneut versuchen.';";
 ?>

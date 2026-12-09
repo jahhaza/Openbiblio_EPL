@@ -31,15 +31,7 @@ function getTagDesc($tag,$subfldCd,&$tagDesc,&$subfldDesc,&$ind1Desc,&$ind2Desc)
   if ($tag != "") {
     $marcTagDmQ = new UsmarcTagDmQuery();
     $marcTagDmQ->connect_e();
-    if ($marcTagDmQ->errorOccurred()) {
-      $marcTagDmQ->close();
-      displayErrorPage($marcTagDmQ);
-    }
     $marcTag = $marcTagDmQ->doQuery($tag);
-    if ($marcTagDmQ->errorOccurred()) {
-      $marcTagDmQ->close();
-      displayErrorPage($marcTagDmQ);
-    }
     $marcTagDmQ->close();
     if ($marcTag) {
       $tagDesc = $marcTag->getDescription();
@@ -49,15 +41,7 @@ function getTagDesc($tag,$subfldCd,&$tagDesc,&$subfldDesc,&$ind1Desc,&$ind2Desc)
       # reading for subfield description
       $marcSubfldDmQ = new UsmarcSubfieldDmQuery();
       $marcSubfldDmQ->connect_e();
-      if ($marcSubfldDmQ->errorOccurred()) {
-        $marcSubfldDmQ->close();
-        displayErrorPage($marcSubfldDmQ);
-      }
       $marcSubfld = $marcSubfldDmQ->doQuery($tag, $subfldCd);
-      if ($marcSubfldDmQ->errorOccurred()) {
-        $marcSubfldDmQ->close();
-        displayErrorPage($marcSubfldDmQ);
-      }
       $marcSubfldDmQ->close();
       if (!$marcSubfld) {
         $subfldDesc = "";

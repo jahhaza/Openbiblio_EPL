@@ -49,10 +49,6 @@ if (isset($_GET["msg"])) {
 # ****************************************************************************
 $biblioQ = new BiblioQuery();
 $biblioQ->connect_e();
-if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-}
 if (! $biblio = $biblioQ->doQuery($bibid, $tab)) {
     $biblioQ->close();
     displayErrorPage($biblioQ);
@@ -117,7 +113,7 @@ if ($dateiname != "") {
 <table class="primary">
 	<tr>
 		<td valign="top" class="primary"><img
-			src="../pictures/<?php echo $dateiname;?>" width="150"></td>
+			src="../pictures/<?php echo H(rawurlencode($dateiname));?>" width="150"></td>
 	</tr>
 </table>
 <?php

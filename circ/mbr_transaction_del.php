@@ -26,15 +26,7 @@
   #**************************************************************************
   $transQ = new MemberAccountQuery();
   $transQ->connect_e();
-  if ($transQ->errorOccurred()) {
-    $transQ->close();
-    displayErrorPage($transQ);
-  }
   $trans = $transQ->delete($mbrid,$transid);
-  if ($transQ->errorOccurred()) {
-    $transQ->close();
-    displayErrorPage($transQ);
-  }
   $transQ->close();
 
   $msg = $loc->getText("mbrTransactionDelSuccess");

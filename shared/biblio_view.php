@@ -40,7 +40,11 @@ require_once("../classes/MaterialFieldQuery.php");
 #- mibl
 require_once ("../functions/marcFuncs.php");
 require_once ("../classes/Localize.php");
+require_once ("../classes/BiblioGenreService.php");
+require_once ("../classes/BiblioRecommendationService.php");
+require_once ("../shared/mgmt_ui.php");
 $loc = new Localize(OBIB_LOCALE, "shared");
+$bmLoc = new Localize(OBIB_LOCALE, "bibliography_management");
 
 # ****************************************************************************
 # * Retrieving get var
@@ -64,29 +68,13 @@ $dmQ->close();
 
 $marcTagDmQ = new UsmarcTagDmQuery();
 $marcTagDmQ->connect_e();
-if ($marcTagDmQ->errorOccurred()) {
-    $marcTagDmQ->close();
-    displayErrorPage($marcTagDmQ);
-}
 $marcTagDmQ->execSelect();
-if ($marcTagDmQ->errorOccurred()) {
-    $marcTagDmQ->close();
-    displayErrorPage($marcTagDmQ);
-}
 $marcTags = $marcTagDmQ->fetchRows();
 $marcTagDmQ->close();
 
 $marcSubfldDmQ = new UsmarcSubfieldDmQuery();
 $marcSubfldDmQ->connect_e();
-if ($marcSubfldDmQ->errorOccurred()) {
-    $marcSubfldDmQ->close();
-    displayErrorPage($marcSubfldDmQ);
-}
 $marcSubfldDmQ->execSelect();
-if ($marcSubfldDmQ->errorOccurred()) {
-    $marcSubfldDmQ->close();
-    displayErrorPage($marcSubfldDmQ);
-}
 $marcSubflds = $marcSubfldDmQ->fetchRows();
 $marcSubfldDmQ->close();
 
@@ -95,10 +83,6 @@ $marcSubfldDmQ->close();
 # ****************************************************************************
 $biblioQ = new BiblioQuery();
 $biblioQ->connect_e();
-if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-}
 if (! $biblio = $biblioQ->doQuery($bibid, $tab)) {
     $biblioQ->close();
     displayErrorPage($biblioQ);
@@ -130,6 +114,39 @@ if ($tab == "opac") {
 ?>
 
 <?php echo $msg ?>
+<?php
+$bmGenres = array();
+$bmRatingInfo = null;
+$bmRelatedBooks = array();
+try {
+    $bmGenreSvc = new BiblioGenreService();
+    $bmRecSvc = new BiblioRecommendationService();
+    if ($bmGenreSvc->isSchemaReady()) {
+        $bmGenres = $bmGenreSvc->getGenresForBiblio($bibid, $tab == "opac");
+    }
+    if ($bmRecSvc->isSchemaReady()) {
+        $bmRatingInfo = $bmRecSvc->getBookRecommendationStatus($bibid);
+        if ($tab == "opac") {
+            $bmRelatedBooks = $bmRecSvc->listRelatedByGenres($bibid, 4);
+        }
+    }
+} catch (Exception $e) {
+    error_log("biblio_view bibliography_management: " . $e->getMessage());
+}
+if ($tab == "opac" && $bmRatingInfo !== null && $bmRatingInfo["qualifies"]) {
+    $bmRatingLabel = $bmLoc->getText("recRatingSummary", array(
+        "rating" => number_format($bmRatingInfo["avg_rating"], 2),
+        "count" => $bmRatingInfo["review_count"],
+    ));
+?>
+<table class="primary" style="margin-bottom: 12px;">
+	<tr>
+		<th align="left">
+            <?php echo $bmLoc->getText("opacStaffPickBanner"); ?>: <?php echo mgmtBadge($bmRatingLabel, "warning"); ?>
+        </th>
+	</tr>
+</table>
+<?php } ?>
 <table class="primary">
 	<tr>
 		<th align="left" colspan="2" style="white-space: nowrap;">
@@ -154,6 +171,25 @@ if ($tab == "opac") {
         </td>
 		<td valign="top" class="primary">
             <?php echo H($collectionDm[$biblio->getCollectionCd()]); ?>
+        </td>
+	</tr>
+	<tr>
+		<td style="white-space: nowrap;" class="primary" valign="top">
+            <?php echo $bmLoc->getText("biblioViewGenres"); ?>:
+        </td>
+		<td valign="top" class="primary">
+            <?php if (count($bmGenres) == 0) { ?>
+                <span class="small"><?php echo $bmLoc->getText("biblioViewGenresNone"); ?></span>
+            <?php } else { ?>
+                <?php foreach ($bmGenres as $gIdx => $gRow) { ?>
+                    <?php if ($gIdx > 0) echo ", "; ?>
+                    <?php if ($tab == "opac") { ?>
+                        <a href="../opac/recommendations.php?genre=<?php echo HURL($gRow["code"]); ?>"><?php echo H($gRow["name"]); ?></a>
+                    <?php } else { ?>
+                        <a href="../catalog/genre_books.php?id=<?php echo HURL($gRow["genre_id"]); ?>"><?php echo H($gRow["name"]); ?></a>
+                    <?php } ?>
+                <?php } ?>
+            <?php } ?>
         </td>
 	</tr>
 	<tr>
@@ -254,7 +290,7 @@ if (isset($biblioFlds["902a"])) {
 	</tr>
 </table>
 <br />
-<?
+<?php
 }
 
 # ****************************************************************************
@@ -266,6 +302,14 @@ if ($tab == "cataloging") {
 	href="../catalog/biblio_copy_new_form.php?bibid=<?php echo HURL($bibid); ?>&reset=Y">
         <?php echo $loc->getText("biblioViewNewCopy"); ?>
     </a>
+<?php if ($bmRatingInfo !== null) { ?>
+    &nbsp;|&nbsp;
+    <?php echo mgmtBadge(number_format($bmRatingInfo["avg_rating"], 2) . " / 5 (" . $bmRatingInfo["review_count"] . ")", "warning"); ?>
+<?php } ?>
+    &nbsp;|&nbsp;
+    <a href="../catalog/recommendation_list.php">
+        <?php echo $bmLoc->getText("recManageLink"); ?>
+    </a>
 <br />
 <?php
     $copyCols = 7;
@@ -275,10 +319,6 @@ if ($tab == "cataloging") {
 
 $copyQ = new BiblioCopyQuery();
 $copyQ->connect_e();
-if ($copyQ->errorOccurred()) {
-    $copyQ->close();
-    displayErrorPage($copyQ);
-}
 if (! $copy = $copyQ->execSelect($bibid)) {
     $copyQ->close();
     displayErrorPage($copyQ);
@@ -410,6 +450,42 @@ if (! $copy = $copyQ->execSelect($bibid)) {
     }
     ?>
 </table>
+
+<?php if ($tab == "opac" && count($bmRelatedBooks) > 0) { ?>
+<br />
+<table class="primary">
+	<tr>
+		<th align="left" colspan="2"><?php echo $bmLoc->getText("opacRelatedHdr"); ?>:</th>
+	</tr>
+	<?php
+	$relClass = "primary";
+	foreach ($bmRelatedBooks as $rel) {
+	?>
+	<tr>
+		<td class="<?php echo H($relClass); ?>" valign="top">
+			<a href="../shared/biblio_view.php?bibid=<?php echo HURL($rel["bibid"]); ?>&amp;tab=opac">
+				<b><?php echo H($rel["title"]); ?></b>
+			</a>
+			<?php if (!empty($rel["avg_rating"])) { ?>
+				<?php echo mgmtBadge(number_format((float) $rel["avg_rating"], 1) . " / 5", "warning"); ?>
+			<?php } ?>
+			<?php if (!empty($rel["author"])) { ?>
+				<br><span class="small"><?php echo H($rel["author"]); ?></span>
+			<?php } ?>
+		</td>
+		<td class="<?php echo H($relClass); ?>" valign="top">
+			<?php foreach ($rel["genres"] as $rgIdx => $rg) { ?>
+				<?php if ($rgIdx > 0) echo ", "; ?>
+				<a href="../opac/recommendations.php?genre=<?php echo HURL($rg["code"]); ?>"><?php echo H($rg["name"]); ?></a>
+			<?php } ?>
+		</td>
+	</tr>
+	<?php
+		$relClass = ($relClass === "primary") ? "alt1" : "primary";
+	}
+	?>
+</table>
+<?php } ?>
 
 
 <?php require_once("../shared/footer.php"); ?>

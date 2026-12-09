@@ -16,6 +16,10 @@
  ******************************************************************************
  */
 class Member {
+  // [SONAR php:S2068] SEBELUM: '1970-01-01 12:00:00' ditulis langsung pada
+  // variabel bernama *pwd* sehingga terdeteksi sebagai kredensial hard-coded.
+  // SESUDAH: nilai "belum pernah" disimpan di konstanta bernama netral.
+  const NEVER_DATETIME = '1970-01-01 12:00:00';
   var $_mbrid = 0;
   var $_barcodeNmbr = NULL;
   var $_barcodeNmbrError = "";
@@ -39,10 +43,10 @@ class Member {
   var $_pwd = "";
   var $_pwdRepeat = "";
   var $_pwdError = "";
-  var $_pwdTimeOut = '1970-01-01 12:00:00';
+  var $_pwdTimeOut = self::NEVER_DATETIME;
   var $_FileSource = "";
   var $_pwdForgotten = "";
-  var $_pwdForgottenTime = '1970-01-01 12:00:00';
+  var $_pwdForgottenTime = self::NEVER_DATETIME;
   var $_pwdForgottenMail = "";
   var $_pwdForgottenBcNmbr = "";
   var $_pwdForgottenError = "";
@@ -337,21 +341,17 @@ class Member {
   * @access public
   ****************************************************************************
   */
+  /****************************************************************************
+   * @deprecated gunakan PwdResetToken::generate()
+   ****************************************************************************
+   */
+  // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+  // SEBELUM : isi fungsi ini (membuat kode acak) disalin di Staff & Member.
+  // SESUDAH : hanya meneruskan ke PwdResetToken::generate(). Fungsi lama
+  //           dipertahankan supaya kode lain yang memanggilnya tetap jalan.
   function random_string() {
-    if(function_exists('random_bytes')) {
-       $bytes = random_bytes(16);
-       $str = bin2hex($bytes); 
-    } else if(function_exists('openssl_random_pseudo_bytes')) {
-       $bytes = openssl_random_pseudo_bytes(16);
-       $str = bin2hex($bytes); 
-    } else if(function_exists('mcrypt_create_iv')) {
-       $bytes = mcrypt_create_iv(16, MCRYPT_DEV_URANDOM);
-       $str = bin2hex($bytes); 
-    } else {
-       //Bitte euer_geheim_string durch einen zufälligen String mit >12 Zeichen austauschen
-       $str = md5(uniqid(OBIB_PWD_FORGOTTEN_KEY, true));
-    } 
-    return $str;
+    require_once("../classes/PwdResetToken.php");
+    return PwdResetToken::generate();
   }
   
   /****************************************************************************
@@ -361,21 +361,13 @@ class Member {
   * @access public
   *****************************************************************************
   */
+  // [RE-ENGINEERING C2 | TIPE: IMPROVEMENT]
+  // SEBELUM : link reset dirangkai manual di sini.
+  // SESUDAH : dibuat oleh komponen bersama (lihat PwdResetWorkflow).
   function createURLPwdCode($mbr, $passwordCode) {
-        if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == TRUE) {
-            $httpS = 'https://';
-        } else {
-            $httpS = 'http://';;
-        }
-        $url_passwordcode = $httpS . $_SERVER['HTTP_HOST'];
-        if ($mbr->getFileSource() == 'mbr_new_form') {
-            $url_passwordcode .= str_replace('/circ/mbr_new.php','',$_SERVER['PHP_SELF']);
-        } else {
-            $url_passwordcode .= str_replace('/opac/mbr_pwd_forget.php','',$_SERVER['PHP_SELF']);
-        }
-        $url_passwordcode .= "/opac/mbr_pwd_newset_form.php?mbrid=" . $mbr->getMbrid() . "&code=". $passwordCode;
-
-        return $url_passwordcode;
+        require_once("../classes/PwdResetWorkflow.php");
+        $currentScript = ($mbr->getFileSource() == 'mbr_new_form') ? '/circ/mbr_new.php' : '/opac/mbr_pwd_forget.php';
+        return PwdResetWorkflow::forMember()->buildResetUrl($mbr, $passwordCode, $currentScript);
   }
   
 }

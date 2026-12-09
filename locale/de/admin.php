@@ -376,7 +376,6 @@ $trans["adminTheme_preview_Tableheading"]    = "\$text = 'Tabellenkopf';";
 $trans["adminTheme_preview_Sampledatarow1"]  = "\$text = 'Beispiel Datezeile 1';";
 $trans["adminTheme_preview_Sampledatarow2"]  = "\$text = 'Beispiel Datezeile 2';";
 $trans["adminTheme_preview_Sampledatarow3"]  = "\$text = 'Beispiel Datezeile 3';";
-$trans["adminTheme_preview_Samplelink"]      = "\$text = 'Beispiel Link';";
 $trans["adminTheme_preview_Sampleerror"]     = "\$text = 'Beispiel Fehler';";
 $trans["adminTheme_preview_Sampleinput"]     = "\$text = 'Beispiel Eingabe';";
 $trans["adminTheme_preview_Samplebutton"]    = "\$text = 'Beispiel Knopf';";
@@ -534,4 +533,10 @@ $trans["admin_mailBodyInfo"]                     = "\$text = 'Folgende Variablen
                                                             . "%PwdForgottenCodeDuration% = Gültigkeitsdauer des Passwort-Vergessen-Codes, "
                                                             . "%url_pwdcode% = URL für die Seite zum Setzen des neuen Passwortes';";
 
+
+// [RE-ENGINEERING] pesan untuk perbaikan bug CSRF/hapus data
+$trans["csrfInvalid"] = "\$text = 'Das Formular ist abgelaufen. Bitte die Seite neu öffnen und erneut versuchen.';";
+$trans["adminStaff_delErrNotFound"] = "\$text = 'Mitarbeiter nicht gefunden.';";
+$trans["adminStaff_delErrSelf"] = "\$text = 'Das angemeldete Konto kann nicht gelöscht werden.';";
+$trans["adminStaff_delErrFailed"] = "\$text = 'Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.';";
 ?>

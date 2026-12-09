@@ -57,10 +57,6 @@
   #**************************************************************************
   $staffQ = new StaffQuery();
   $staffQ->connect_e();
-  if ($staffQ->errorOccurred()) {
-    $staffQ->close();
-    displayErrorPage($staffQ);
-  }
   if (!$staffQ->update($staff)) {
     $staffQ->close();
     displayErrorPage($staffQ);

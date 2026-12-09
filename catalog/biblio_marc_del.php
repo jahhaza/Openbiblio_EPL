@@ -21,10 +21,6 @@
   #**************************************************************************
   $fieldQ = new BiblioFieldQuery();
   $fieldQ->connect_e();
-  if ($fieldQ->errorOccurred()) {
-    $fieldQ->close();
-    displayErrorPage($fieldQ);
-  }
   if (!$fieldQ->delete($bibid,$fieldid)) {
     $fieldQ->close();
     displayErrorPage($fieldQ);

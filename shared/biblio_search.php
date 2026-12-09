@@ -65,7 +65,7 @@
           }
       }
       if ($currPage < $pageCount) {
-        echo "<a href=\"javascript:changePage(".($currPage+1).",'".$sort."')\">".$loc->getText("biblioSearchNext")."&raquo;</a> ";
+        echo "<a href=\"javascript:changePage(".H(addslashes($currPage+1)).",'".H(addslashes($sort))."')\">".$loc->getText("biblioSearchNext")."&raquo;</a> ";
       }
      if ($currPage < $pageCount-20) {
        echo "<a href=\"javascript:changePage(".H(addslashes($pageCount)).",'".H(addslashes($sort))."')\">".$loc->getText("Last")."&raquo;</a> ";
@@ -150,10 +150,6 @@
   $biblioQ = new BiblioSearchQuery();
   $biblioQ->setItemsPerPage(OBIB_ITEMS_PER_PAGE);
   $biblioQ->connect_e();
-  if ($biblioQ->errorOccurred()) {
-    $biblioQ->close();
-    displayErrorPage($biblioQ);
-  }
   # checking to see if we are in the opac search or logged in
   if ($tab == "opac") {
     $opacFlg = true;
@@ -221,10 +217,10 @@ function changePage(page,sort)
   <input type="hidden" name="tab" value="<?php echo H($tab);?>">
 <?php
   foreach ($collecs as $collection) {
-    echo '  <input type="hidden" name="collec[]" value="'.$collection.'">'."\n";
+    echo '  <input type="hidden" name="collec[]" value="'.H($collection).'">'."\n";
   }
   foreach ($materials as $material) {
-    echo '  <input type="hidden" name="material[]" value="'.$material.'">'."\n";
+    echo '  <input type="hidden" name="material[]" value="'.H($material).'">'."\n";
   }
 ?>  
 </form>
@@ -261,7 +257,7 @@ function changePage(page,sort)
   }
   echo $loc->getText("biblioSearchResultTxt",array("items"=>$biblioQ->getRowCount()));
   if ($biblioQ->getRowCount() > 1) {
-    echo $loc->getText("biblioSearch".$sortBy);
+    echo H($loc->getText("biblioSearch".$sortBy));
     if ($sortBy == "author") {
       echo "(<a href=\"javascript:changePage(".$currentPageNmbr.",'title')\">".$loc->getText("biblioSearchSortByTitle")."</a>).";
     } else {

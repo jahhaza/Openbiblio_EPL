@@ -22,12 +22,6 @@
           
           //echo "process sql [".$sqlStmt."]<br>";
           $result = $installQ->exec($sql);
-          if ($installQ->errorOccurred()) {
-            $installQ->close();
-            displayErrorPage($installQ);
-            fclose($fp);
-            return false;
-          }
           $sqlStmt = "";
         } else {
           $sqlStmt = $sqlStmt.$char;

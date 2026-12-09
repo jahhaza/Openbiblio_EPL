@@ -3,70 +3,57 @@
  * See the file COPYRIGHT.html for more details.
  */
 
+// [RE-ENGINEERING | SMELL 10]
+// SEBELUM : god script - input, validasi (Dm), SQL (DmQuery::update dengan
+//           mkSQL), dan HTML dalam satu file, tanpa token CSRF.
+// SESUDAH : halaman hanya cek POST + CSRF, memanggil CollectionService, lalu
+//           menampilkan hasil.
+
 require_once("../shared/common.php");
 $tab = "admin";
 $nav = "collections";
 $restrictInDemo = true;
 require_once("../shared/logincheck.php");
-
-require_once("../classes/Dm.php");
-require_once("../classes/DmQuery.php");
-require_once("../functions/errorFuncs.php");
+require_once("../classes/admin/CollectionService.php");
+require_once("../classes/admin/Csrf.php");
 require_once("../classes/Localize.php");
 $loc = new Localize(OBIB_LOCALE, $tab);
-#****************************************************************************
-#*  Checking for post vars.  Go back to form if none found.
-#****************************************************************************
 
-if (count($_POST) == 0) {
+if ($_SERVER["REQUEST_METHOD"] !== "POST" || !isset($_POST["code"])) {
     header("Location: ../admin/collections_list.php");
     exit();
 }
+$code = (string) $_POST["code"];
+$description = isset($_POST["description"]) ? (string) $_POST["description"] : "";
+$daysDueBack = isset($_POST["daysDueBack"]) ? (string) $_POST["daysDueBack"] : "";
+$dailyLateFee = isset($_POST["dailyLateFee"]) ? (string) $_POST["dailyLateFee"] : "";
 
-#****************************************************************************
-#*  Validate data
-#****************************************************************************
-$dm = new Dm();
-$dm->setCode($_POST["code"]);
-$_POST["code"] = $dm->getCode();
-$dm->setDescription($_POST["description"]);
-$_POST["description"] = $dm->getDescription();
-$dm->setDaysDueBack($_POST["daysDueBack"]);
-$_POST["daysDueBack"] = $dm->getDaysDueBack();
-$dm->setDailyLateFee($_POST["dailyLateFee"]);
-$_POST["dailyLateFee"] = $dm->getDailyLateFee();
+if (!Csrf::isValid(isset($_POST[Csrf::FIELD_NAME]) ? $_POST[Csrf::FIELD_NAME] : "")) {
+    $pageErrors = array("description" => $loc->getText("csrfInvalid"));
+} else {
+    try {
+        $pageErrors = (new CollectionService())->update($code, $description, $daysDueBack, $dailyLateFee);
+    } catch (Exception $e) {
+        error_log("collections_edit: " . $e->getMessage());
+        $pageErrors = array("description" => $loc->getText("adminStaff_delErrFailed"));
+    }
+}
 
-if (!$dm->validateData()) {
-    $pageErrors["description"] = $dm->getDescriptionError();
-    $pageErrors["daysDueBack"] = $dm->getDaysDueBackError();
-    $pageErrors["dailyLateFee"] = $dm->getDailyLateFeeError();
-    $_SESSION["postVars"] = $_POST;
+if (count($pageErrors) > 0) {
+    $_SESSION["postVars"] = array("code" => $code, "description" => $description,
+        "daysDueBack" => $daysDueBack, "dailyLateFee" => $dailyLateFee);
     $_SESSION["pageErrors"] = $pageErrors;
     header("Location: ../admin/collections_edit_form.php");
     exit();
 }
 
-#**************************************************************************
-#*  Update domain table row
-#**************************************************************************
-$dmQ = new DmQuery();
-$dmQ->connect_e();
-$dmQ->update("collection_dm", $dm);
-$dmQ->close();
-
-#**************************************************************************
-#*  Destroy form values and errors
-#**************************************************************************
 unset($_SESSION["postVars"]);
 unset($_SESSION["pageErrors"]);
 
-#**************************************************************************
-#*  Show success page
-#**************************************************************************
 require_once("../shared/header.php");
 ?>
 <?php echo $loc->getText("adminCollections_delStart"); ?>
-<?php echo H($dm->getDescription()); ?>
+<?php echo H(trim($description)); ?>
 <?php echo $loc->getText("adminCollections_editEnd"); ?><br><br>
 <a href="../admin/collections_list.php">
     <?php echo $loc->getText("adminCollections_delReturn"); ?>

@@ -43,10 +43,6 @@ $dmQ->close();
 # ****************************************************************************
 $histQ = new BiblioStatusHistQuery();
 $histQ->connect_e();
-if ($histQ->errorOccurred()) {
-    $histQ->close();
-    displayErrorPage($histQ);
-}
 if (! $histQ->queryByMbrid($mbrid)) {
     $histQ->close();
     displayErrorPage($histQ);

@@ -32,10 +32,6 @@
     #****************************************************************************
     $biblioQ = new BiblioQuery();
     $biblioQ->connect_e();
-    if ($biblioQ->errorOccurred()) {
-      $biblioQ->close();
-      displayErrorPage($biblioQ);
-    }
     if (!$biblio = $biblioQ->doQuery($bibid)) {
       $biblioQ->close();
       displayErrorPage($biblioQ);

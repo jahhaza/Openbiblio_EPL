@@ -32,10 +32,6 @@
   #**************************************************************************
   $histQ = new BiblioStatusHistQuery();
   $histQ->connect_e();
-  if ($histQ->errorOccurred()) {
-    $histQ->close();
-    displayErrorPage($histQ);
-  }
   if (!$histQ->deleteByMbrid($mbrid)) {
     $histQ->close();
     displayErrorPage($histQ);
@@ -47,22 +43,14 @@
   #**************************************************************************
   $transQ = new MemberAccountQuery();
   $transQ->connect_e();
-  if ($transQ->errorOccurred()) {
-    $transQ->close();
-    displayErrorPage($transQ);
-  }
   $trans = $transQ->delete($mbrid);
-  if ($transQ->errorOccurred()) {
-    $transQ->close();
-    displayErrorPage($transQ);
-  }
   $transQ->close();
 
   #**************************************************************************
   #*  Show success page
   #**************************************************************************
   require_once("../shared/header.php");
-  echo $loc->getText("mbrDelSuccess",array("name"=>$mbrName));
+  echo $loc->getText("mbrDelSuccess",array("name"=>H($mbrName)));
   
 ?>
 <br><br>

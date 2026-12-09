@@ -26,10 +26,6 @@
   $newThemeId = $_POST["themeid"];
   $setQ = new SettingsQuery();
   $setQ->connect_e();
-  if ($setQ->errorOccurred()) {
-    $setQ->close();
-    displayErrorPage($setQ);
-  }
   if (!$setQ->updateTheme($newThemeId)) {
     $setQ->close();
     displayErrorPage($setQ);

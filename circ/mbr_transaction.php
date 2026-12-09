@@ -55,15 +55,7 @@
   #**************************************************************************
   $transQ = new MemberAccountQuery();
   $transQ->connect_e();
-  if ($transQ->errorOccurred()) {
-    $transQ->close();
-    displayErrorPage($transQ);
-  }
   $trans = $transQ->insert($trans);
-  if ($transQ->errorOccurred()) {
-    $transQ->close();
-    displayErrorPage($transQ);
-  }
   $transQ->close();
 
   #**************************************************************************
